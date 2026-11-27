@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Bookia.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
@@ -12,7 +13,8 @@ public static class HealthCheckExtensions
     public static IServiceCollection AddBookiaHealthChecks(this IServiceCollection services)
     {
         services.AddHealthChecks()
-            .AddCheck("self", () => HealthCheckResult.Healthy("Bookia API process is alive."), tags: ["live", "ready"]);
+            .AddCheck("self", () => HealthCheckResult.Healthy("Bookia API process is alive."), tags: ["live"])
+            .AddDbContextCheck<BookiaDbContext>("database", tags: ["ready"]);
 
         return services;
     }
