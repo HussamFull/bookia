@@ -1,0 +1,6 @@
+@Bookia.Api_HostAddress = http://localhost:5156
+
+GET {{Bookia.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
