@@ -8,10 +8,14 @@ namespace Bookia.Api.Extensions;
 /// </summary>
 public static class OptionsExtensions
 {
-    public static IServiceCollection AddBookiaOptions(this IServiceCollection services)
+    public static IServiceCollection AddBookiaOptions(
+        this IServiceCollection services,
+        IConfiguration configuration)
     {
         services.AddValidatedOptions<JwtOptions>(JwtOptions.SectionName);
         services.AddSingleton<IValidateOptions<JwtOptions>, JwtProductionOptionsValidator>();
+        services.AddValidatedOptions<AuthOptions>(AuthOptions.SectionName);
+        services.Configure<ExternalAuthOptions>(configuration.GetSection(ExternalAuthOptions.SectionName));
 
         services.AddValidatedOptions<DatabaseOptions>(DatabaseOptions.SectionName);
         services.AddValidatedOptions<SmtpOptions>(SmtpOptions.SectionName);

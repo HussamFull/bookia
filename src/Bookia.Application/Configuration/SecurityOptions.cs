@@ -21,7 +21,11 @@ public sealed class RateLimitingOptions
 
     public int WindowSeconds { get; init; } = 60;
 
-    public int AuthPermitLimit { get; init; } = 15;
+    public int AuthPermitLimit { get; init; } = 8;
 
     public int AuthWindowSeconds { get; init; } = 60;
+
+    public int AuthOtpPermitLimit { get; init; } = 3;
+
+    public int AuthOtpWindowSeconds { get; init; } = 60;
 }

@@ -44,7 +44,7 @@ public sealed class RefreshTokenConfiguration : AuditableEntityConfiguration<Ref
         builder.Property(token => token.DeviceMetadata).HasMaxLength(1000);
         builder.Property(token => token.UserAgent).HasMaxLength(1000);
         builder.HasIndex(token => token.TokenHash).IsUnique();
-        builder.HasIndex(token => new { token.UserId, token.FamilyId });
+        builder.HasIndex(token => new { token.UserId, token.TokenFamilyId });
         builder.HasOne<ApplicationUser>().WithMany().HasForeignKey(token => token.UserId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<RefreshToken>().WithMany().HasForeignKey(token => token.ReplacedByTokenId).OnDelete(DeleteBehavior.Restrict);
     }
@@ -57,7 +57,11 @@ public sealed class PasswordResetOtpConfiguration : AuditableEntityConfiguration
         base.Configure(builder);
         builder.Property(otp => otp.Email).HasMaxLength(256).IsRequired();
         builder.Property(otp => otp.OtpHash).HasMaxLength(256).IsRequired();
+        builder.Property(otp => otp.ResetSessionTokenHash).HasMaxLength(64);
         builder.HasIndex(otp => new { otp.Email, otp.Purpose, otp.ExpiresAtUtc });
+        builder.HasIndex(otp => otp.ResetSessionTokenHash)
+            .IsUnique()
+            .HasFilter("[ResetSessionTokenHash] IS NOT NULL");
         builder.HasOne<ApplicationUser>().WithMany().HasForeignKey(otp => otp.UserId).OnDelete(DeleteBehavior.SetNull);
     }
 }

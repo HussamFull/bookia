@@ -22,6 +22,8 @@ public sealed class JwtOptions : IValidatableObject
     [MinLength(32)]
     public string SigningKey { get; init; } = string.Empty;
 
+    public string[] PreviousSigningKeys { get; init; } = [];
+
     [Range(1, 1440)]
     public int AccessTokenMinutes { get; init; } = 10;
 

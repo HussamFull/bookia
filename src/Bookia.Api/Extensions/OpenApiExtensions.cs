@@ -1,4 +1,5 @@
 using Microsoft.OpenApi;
+using Microsoft.AspNetCore.Authorization;
 using Scalar.AspNetCore;
 
 namespace Bookia.Api.Extensions;
@@ -14,6 +15,16 @@ public static class OpenApiExtensions
     {
         services.AddOpenApi(DocumentName, options =>
         {
+            options.AddOperationTransformer((operation, context, _) =>
+            {
+                if (context.Description.ActionDescriptor.EndpointMetadata.OfType<IAllowAnonymous>().Any())
+                {
+                    operation.Security = [];
+                }
+
+                return Task.CompletedTask;
+            });
+
             options.AddDocumentTransformer((document, _, _) =>
             {
                 document.Info = new OpenApiInfo

@@ -72,6 +72,17 @@ public sealed class HealthEndpointTests : IClassFixture<WebApplicationFactory<Pr
 
         Assert.Equal("Bookia International Bookstore API", doc.RootElement.GetProperty("info").GetProperty("title").GetString());
         Assert.True(doc.RootElement.GetProperty("paths").TryGetProperty("/api/v1/health", out _));
+        var paths = doc.RootElement.GetProperty("paths");
+        Assert.True(paths.TryGetProperty("/api/v1/auth/register", out _));
+        Assert.True(paths.TryGetProperty("/api/v1/auth/refresh", out _));
+        Assert.True(paths.TryGetProperty("/api/v1/auth/google/link", out _));
+        Assert.True(paths.GetProperty("/api/v1/auth/login")
+            .GetProperty("post")
+            .GetProperty("security")
+            .GetArrayLength() == 0);
+        Assert.False(paths.GetProperty("/api/v1/auth/logout")
+            .GetProperty("post")
+            .TryGetProperty("security", out _));
         Assert.True(doc.RootElement
             .GetProperty("components")
             .GetProperty("securitySchemes")

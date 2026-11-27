@@ -1,7 +1,11 @@
 using System.Threading.RateLimiting;
 using Bookia.Application.Common.Models;
 using Bookia.Application.Configuration;
-using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
+using System.Security.Claims;
+using System.Text;
 
 namespace Bookia.Api.Extensions;
 
@@ -13,6 +17,7 @@ public static class SecurityExtensions
     public const string CorsPolicyName = "BookiaCorsPolicy";
     public const string GlobalRateLimitPolicy = "global";
     public const string AuthRateLimitPolicy = "auth";
+    public const string AuthOtpRateLimitPolicy = "auth-otp";
 
     public static IServiceCollection AddBookiaSecurity(
         this IServiceCollection services,
@@ -31,6 +36,50 @@ public static class SecurityExtensions
                 }
             });
         });
+
+        services
+            .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+            .AddJwtBearer();
+        services
+            .AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+            .Configure<IOptions<JwtOptions>>((options, configuredJwtOptions) =>
+            {
+                var jwtOptions = configuredJwtOptions.Value;
+                var signingKeys = new[] { jwtOptions.SigningKey }
+                    .Concat(jwtOptions.PreviousSigningKeys)
+                    .Where(key => !string.IsNullOrWhiteSpace(key))
+                    .Select(key => new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key)))
+                    .ToArray();
+
+                options.MapInboundClaims = false;
+                options.TokenValidationParameters = new TokenValidationParameters
+                {
+                    ValidateIssuer = true,
+                    ValidIssuer = jwtOptions.Issuer,
+                    ValidateAudience = true,
+                    ValidAudience = jwtOptions.Audience,
+                    ValidateIssuerSigningKey = true,
+                    IssuerSigningKeys = signingKeys,
+                    ValidateLifetime = true,
+                    ClockSkew = TimeSpan.FromSeconds(30),
+                    ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
+                    NameClaimType = "name",
+                    RoleClaimType = "role"
+                };
+                options.Events = new JwtBearerEvents
+                {
+                    OnTokenValidated = context =>
+                    {
+                        if (context.Principal?.FindFirstValue("token_type") != "access")
+                        {
+                            context.Fail("The supplied JWT is not an access token.");
+                        }
+
+                        return Task.CompletedTask;
+                    }
+                };
+            });
+        services.AddAuthorization();
 
         var rateOptions = configuration.GetSection(RateLimitingOptions.SectionName).Get<RateLimitingOptions>()
             ?? new RateLimitingOptions();
@@ -65,15 +114,29 @@ public static class SecurityExtensions
                     });
             });
 
-            options.AddFixedWindowLimiter(AuthRateLimitPolicy, limiterOptions =>
-            {
-                limiterOptions.PermitLimit = Math.Max(1, rateOptions.AuthPermitLimit);
-                limiterOptions.Window = TimeSpan.FromSeconds(Math.Max(1, rateOptions.AuthWindowSeconds));
-                limiterOptions.QueueLimit = 0;
-                limiterOptions.AutoReplenishment = true;
-            });
+            options.AddPolicy(AuthRateLimitPolicy, httpContext =>
+                CreateAuthLimiter(httpContext, rateOptions.AuthPermitLimit, rateOptions.AuthWindowSeconds));
+            options.AddPolicy(AuthOtpRateLimitPolicy, httpContext =>
+                CreateAuthLimiter(httpContext, rateOptions.AuthOtpPermitLimit, rateOptions.AuthOtpWindowSeconds));
         });
 
         return services;
+    }
+
+    private static RateLimitPartition<string> CreateAuthLimiter(
+        HttpContext httpContext,
+        int permitLimit,
+        int windowSeconds)
+    {
+        string key = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        return RateLimitPartition.GetFixedWindowLimiter(
+            key,
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = Math.Max(1, permitLimit),
+                Window = TimeSpan.FromSeconds(Math.Max(1, windowSeconds)),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            });
     }
 }

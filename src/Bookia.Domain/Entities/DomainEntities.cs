@@ -21,7 +21,7 @@ public sealed class RefreshToken : AuditableEntity
 {
     public Guid UserId { get; set; }
     public string TokenHash { get; set; } = string.Empty;
-    public Guid FamilyId { get; set; }
+    public Guid TokenFamilyId { get; set; }
     public DateTimeOffset ExpiresAtUtc { get; set; }
     public DateTimeOffset? RevokedAtUtc { get; set; }
     public Guid? ReplacedByTokenId { get; set; }
@@ -38,6 +38,9 @@ public sealed class PasswordResetOtp : AuditableEntity
     public DateTimeOffset ExpiresAtUtc { get; set; }
     public int AttemptCount { get; set; }
     public DateTimeOffset? ConsumedAtUtc { get; set; }
+    public string? ResetSessionTokenHash { get; set; }
+    public DateTimeOffset? ResetSessionExpiresAtUtc { get; set; }
+    public DateTimeOffset? ResetSessionConsumedAtUtc { get; set; }
 }
 
 public sealed class UserAddress : AuditableEntity

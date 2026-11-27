@@ -23,7 +23,7 @@ builder.Services
     .AddInfrastructure(builder.Configuration);
 
 builder.Services
-    .AddBookiaOptions()
+    .AddBookiaOptions(builder.Configuration)
     .AddBookiaSecurity(builder.Configuration)
     .AddBookiaHealthChecks()
     .AddBookiaOpenApi();
@@ -55,6 +55,7 @@ app.UseSerilogRequestLogging();
 app.UseCors(SecurityExtensions.CorsPolicyName);
 app.UseRateLimiter();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapBookiaHealthChecks();

@@ -1,5 +1,9 @@
 using Bookia.Application.Abstractions.Time;
+using Bookia.Application.Abstractions.Email;
+using Bookia.Application.Abstractions.Identity;
 using Bookia.Domain.Entities;
+using Bookia.Infrastructure.Email;
+using Bookia.Infrastructure.Identity;
 using Bookia.Infrastructure.Persistence;
 using Bookia.Infrastructure.Persistence.Interceptors;
 using Bookia.Infrastructure.Persistence.Seed;
@@ -34,10 +38,41 @@ public static class DependencyInjection
                 .UseSqlServer(connectionString, sqlServer => sqlServer.EnableRetryOnFailure())
                 .AddInterceptors(serviceProvider.GetRequiredService<AuditableEntityInterceptor>()));
 
-        services.AddIdentityCore<ApplicationUser>()
+        services.AddIdentityCore<ApplicationUser>(options =>
+            {
+                options.User.RequireUniqueEmail = true;
+                options.Password.RequiredLength = 8;
+                options.Password.RequireDigit = true;
+                options.Password.RequireLowercase = true;
+                options.Password.RequireUppercase = true;
+                options.Password.RequireNonAlphanumeric = true;
+                options.Lockout.AllowedForNewUsers = true;
+                options.Lockout.MaxFailedAccessAttempts = 5;
+                options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+            })
             .AddRoles<IdentityRole<Guid>>()
+            .AddSignInManager()
+            .AddDefaultTokenProviders()
             .AddEntityFrameworkStores<BookiaDbContext>();
         services.AddScoped<BookiaSeeder>();
+        services.AddScoped<IAuthService, AuthService>();
+        services.AddSingleton<IExternalIdentityTokenValidator, OpenIdExternalIdentityTokenValidator>();
+
+        var emailProvider = configuration["Email:Provider"] ?? "Smtp";
+        if (string.Equals(emailProvider, "Outbox", StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddSingleton<DevelopmentEmailOutbox>();
+            services.AddSingleton<IEmailSender>(provider => provider.GetRequiredService<DevelopmentEmailOutbox>());
+            services.AddSingleton<IDevelopmentEmailOutbox>(provider => provider.GetRequiredService<DevelopmentEmailOutbox>());
+        }
+        else if (string.Equals(emailProvider, "Smtp", StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddScoped<IEmailSender, SmtpEmailSender>();
+        }
+        else
+        {
+            throw new InvalidOperationException($"Unsupported email provider '{emailProvider}'.");
+        }
 
         return services;
     }
