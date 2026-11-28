@@ -21,6 +21,7 @@ public static class OptionsExtensions
         services.AddValidatedOptions<SmtpOptions>(SmtpOptions.SectionName);
         services.AddValidatedOptions<StorageOptions>(StorageOptions.SectionName);
         services.AddValidatedOptions<PaymentOptions>(PaymentOptions.SectionName);
+        services.AddValidatedOptions<DigitalLibraryOptions>(DigitalLibraryOptions.SectionName);
         services.AddValidatedOptions<CurrencyOptions>(CurrencyOptions.SectionName);
         services.AddValidatedOptions<CorsOptions>(CorsOptions.SectionName);
         services.AddValidatedOptions<RateLimitingOptions>(RateLimitingOptions.SectionName);

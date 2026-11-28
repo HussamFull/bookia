@@ -62,7 +62,9 @@ public sealed class GlobalExceptionHandler(
                     .ToList()),
 
             BadHttpRequestException badRequest => (
-                StatusCodes.Status400BadRequest,
+                badRequest.StatusCode is >= StatusCodes.Status400BadRequest and < StatusCodes.Status500InternalServerError
+                    ? badRequest.StatusCode
+                    : StatusCodes.Status400BadRequest,
                 "Malformed request payload.",
                 [new ErrorDetail("Request.InvalidPayload", null, badRequest.Message)]),
 

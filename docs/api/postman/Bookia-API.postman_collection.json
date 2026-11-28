@@ -97,6 +97,41 @@
       "value": ""
     },
     {
+      "key": "paymentId",
+      "type": "string",
+      "value": ""
+    },
+    {
+      "key": "paymentReferenceId",
+      "type": "string",
+      "value": ""
+    },
+    {
+      "key": "paymentAmount",
+      "type": "string",
+      "value": ""
+    },
+    {
+      "key": "paymentIdempotencyKey",
+      "type": "string",
+      "value": "phase7-payment-001"
+    },
+    {
+      "key": "refundIdempotencyKey",
+      "type": "string",
+      "value": "phase7-refund-001"
+    },
+    {
+      "key": "paymentWebhookSignature",
+      "type": "string",
+      "value": "sha256=<HMAC-SHA256 of the exact raw body>"
+    },
+    {
+      "key": "entitlementId",
+      "type": "string",
+      "value": ""
+    },
+    {
       "key": "idempotencyKey",
       "type": "string",
       "value": "phase6-order-001"
@@ -1363,6 +1398,114 @@
               "raw": "{{baseUrl}}/api/v1/orders/{{orderId}}/cancel",
               "host": ["{{baseUrl}}"],
               "path": ["api", "v1", "orders", "{{orderId}}", "cancel"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Phase 7 - Payments & Digital Library",
+      "description": "Development-provider payments, signed/idempotent webhook examples, admin-only refund requests, and private digital downloads. No real payment provider is activated by these samples.",
+      "item": [
+        {
+          "name": "POST Initiate Payment",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{paymentIdempotencyKey}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"orderId\": \"{{orderId}}\",\r\n  \"methodType\": \"BankCard\"\r\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/payments/initiate",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "payments", "initiate"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Order Payment Attempts",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/payments/orders/{{orderId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "payments", "orders", "{{orderId}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST Signed Development Webhook",
+          "description": "Use the development provider only. Configure Payments:WebhookSecrets:development locally and calculate sha256=<HMAC-SHA256> from the exact raw request body; never commit the secret.",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Bookia-Signature", "value": "{{paymentWebhookSignature}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"eventId\": \"evt-phase7-001\",\r\n  \"paymentReferenceId\": \"{{paymentReferenceId}}\",\r\n  \"status\": \"Succeeded\",\r\n  \"amount\": {{paymentAmount}},\r\n  \"currencyCode\": \"EUR\",\r\n  \"occurredAtUtc\": \"2026-01-01T12:00:00Z\"\r\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/payments/webhooks/development",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "payments", "webhooks", "development"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST Request Refund (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{refundIdempotencyKey}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"amount\": {{paymentAmount}},\r\n  \"reason\": \"Customer refund request\"\r\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/payments/{{paymentId}}/refund",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "payments", "{{paymentId}}", "refund"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Digital Library",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept-Language", "value": "en" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/library",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "library"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Private Digital Book Download",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/library/{{entitlementId}}/download",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "library", "{{entitlementId}}", "download"]
             }
           },
           "response": []

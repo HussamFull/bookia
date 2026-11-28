@@ -602,7 +602,7 @@ public sealed class PaymentConfiguration : AuditableEntityConfiguration<Payment>
         builder.Property(payment => payment.CurrencyCode).HasMaxLength(3).IsRequired();
         builder.Property(payment => payment.IdempotencyKey).HasMaxLength(128).IsRequired();
         Amount(builder.Property(payment => payment.Amount));
-        builder.HasIndex(payment => payment.IdempotencyKey).IsUnique();
+        builder.HasIndex(payment => new { payment.OrderId, payment.IdempotencyKey }).IsUnique();
         builder.HasIndex(payment => payment.ProviderReferenceId);
         builder.HasOne<Order>().WithMany().HasForeignKey(payment => payment.OrderId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Currency>().WithMany().HasForeignKey(payment => payment.CurrencyCode).OnDelete(DeleteBehavior.Restrict);
@@ -631,10 +631,12 @@ public sealed class RefundConfiguration : AuditableEntityConfiguration<Refund>
     {
         base.Configure(builder);
         builder.Property(refund => refund.CurrencyCode).HasMaxLength(3).IsRequired();
+        builder.Property(refund => refund.IdempotencyKey).HasMaxLength(128).IsRequired();
         builder.Property(refund => refund.Reason).HasMaxLength(1000);
         builder.Property(refund => refund.ProviderRefundReference).HasMaxLength(200);
         Amount(builder.Property(refund => refund.Amount));
         builder.HasIndex(refund => refund.ProviderRefundReference);
+        builder.HasIndex(refund => new { refund.PaymentId, refund.IdempotencyKey }).IsUnique();
         builder.HasOne<Payment>().WithMany().HasForeignKey(refund => refund.PaymentId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Order>().WithMany().HasForeignKey(refund => refund.OrderId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Currency>().WithMany().HasForeignKey(refund => refund.CurrencyCode).OnDelete(DeleteBehavior.Restrict);

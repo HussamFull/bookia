@@ -16,6 +16,12 @@ public sealed class PaymentOptions
 
     public bool EnableBankTransfer { get; init; } = true;
 
+    public bool EnableDevelopmentProvider { get; init; }
+
+    public string? BankTransferInstructions { get; init; }
+
+    public Dictionary<string, string> WebhookSecrets { get; init; } = new(StringComparer.OrdinalIgnoreCase);
+
     [Range(5, 1440)]
     public int InventoryReservationMinutes { get; init; } = 15;
 }

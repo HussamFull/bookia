@@ -1,4 +1,6 @@
 using System.Data;
+using System.Security.Cryptography;
+using Bookia.Application.Abstractions.Storage;
 using Bookia.Domain.Entities;
 using Bookia.Domain.Enums;
 using Microsoft.AspNetCore.Identity;
@@ -8,7 +10,8 @@ namespace Bookia.Infrastructure.Persistence.Seed;
 
 public sealed class BookiaSeeder(
     BookiaDbContext dbContext,
-    RoleManager<IdentityRole<Guid>> roleManager)
+    RoleManager<IdentityRole<Guid>> roleManager,
+    IPrivateBookStorage privateBookStorage)
 {
     private static readonly string[] Roles = ["SuperAdmin", "Admin", "Customer"];
 
@@ -517,6 +520,8 @@ public sealed class BookiaSeeder(
             await dbContext.SaveChangesAsync(cancellationToken);
         }
 
+        await SeedDigitalAssetsAsync(cancellationToken);
+
         var banner = await dbContext.Banners
             .SingleOrDefaultAsync(item => item.Title == "Discover your next favorite", cancellationToken);
         if (banner is null)
@@ -551,6 +556,51 @@ public sealed class BookiaSeeder(
                     LanguageCode = "ar",
                     Title = "اكتشف كتابك المفضل القادم"
                 });
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task SeedDigitalAssetsAsync(CancellationToken cancellationToken)
+    {
+        var variants = await dbContext.BookVariants.AsNoTracking()
+            .Where(item => item.ProductType == ProductType.Digital ||
+                item.ProductType == ProductType.PhysicalAndDigital)
+            .Where(item => item.Format == BookFormat.Pdf || item.Format == BookFormat.Epub)
+            .Select(item => new { item.Id, item.Format })
+            .ToListAsync(cancellationToken);
+
+        foreach (var variant in variants)
+        {
+            string format = variant.Format == BookFormat.Pdf ? "PDF" : "EPUB";
+            string storageKey = $"books/{variant.Id:N}/v1.{format.ToLowerInvariant()}";
+            var asset = await dbContext.BookDigitalAssets.SingleOrDefaultAsync(
+                item => item.BookVariantId == variant.Id && item.Version == 1,
+                cancellationToken);
+            if (asset is not null)
+            {
+                await privateBookStorage.EnsureSampleAssetAsync(
+                    asset.PrivateStorageKey,
+                    asset.FileFormat,
+                    cancellationToken);
+                continue;
+            }
+
+            await privateBookStorage.EnsureSampleAssetAsync(storageKey, format, cancellationToken);
+            await using var stream = await privateBookStorage.OpenReadAsync(storageKey, cancellationToken);
+            string checksum = Convert.ToHexString(
+                await SHA256.HashDataAsync(stream, cancellationToken)).ToLowerInvariant();
+            dbContext.BookDigitalAssets.Add(new BookDigitalAsset
+            {
+                BookVariantId = variant.Id,
+                PrivateStorageKey = storageKey,
+                FileFormat = format,
+                FileSizeBytes = stream.Length,
+                Checksum = checksum,
+                Version = 1,
+                UploadedAtUtc = DateTimeOffset.UtcNow,
+                IsActive = true
+            });
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);

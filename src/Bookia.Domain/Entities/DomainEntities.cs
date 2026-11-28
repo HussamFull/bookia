@@ -457,6 +457,7 @@ public sealed class Refund : AuditableEntity
 {
     public Guid PaymentId { get; set; }
     public Guid OrderId { get; set; }
+    public string IdempotencyKey { get; set; } = string.Empty;
     public decimal Amount { get; set; }
     public string CurrencyCode { get; set; } = string.Empty;
     public string? Reason { get; set; }

@@ -7,6 +7,13 @@
 @shippingMethodId = replace-with-shipping-method-guid
 @orderId = replace-with-order-guid
 @idempotencyKey = phase6-checkout-order-001
+@paymentId = replace-with-payment-guid
+@paymentReferenceId = replace-with-provider-reference
+@paymentAmount = replace-with-payment-amount
+@paymentIdempotencyKey = phase7-payment-001
+@refundIdempotencyKey = phase7-refund-001
+@entitlementId = replace-with-entitlement-guid
+@webhookSignature = sha256-replace-with-hmac-sha256-of-exact-body
 
 ### Preview checkout totals
 POST {{Bookia.Api_HostAddress}}/api/v1/checkout/preview
@@ -53,3 +60,52 @@ Accept: application/json
 POST {{Bookia.Api_HostAddress}}/api/v1/orders/{{orderId}}/cancel
 Authorization: Bearer {{accessToken}}
 Accept: application/json
+
+### Initiate a development card payment
+POST {{Bookia.Api_HostAddress}}/api/v1/payments/initiate
+Authorization: Bearer {{accessToken}}
+Idempotency-Key: {{paymentIdempotencyKey}}
+Content-Type: application/json
+
+{
+  "orderId": "{{orderId}}",
+  "methodType": "BankCard"
+}
+
+### List payment attempts and transaction history for an order
+GET {{Bookia.Api_HostAddress}}/api/v1/payments/orders/{{orderId}}
+Authorization: Bearer {{accessToken}}
+
+### Send a signed development payment webhook
+POST {{Bookia.Api_HostAddress}}/api/v1/payments/webhooks/development
+X-Bookia-Signature: {{webhookSignature}}
+Content-Type: application/json
+
+{
+  "eventId": "evt-phase7-manual-001",
+  "paymentReferenceId": "{{paymentReferenceId}}",
+  "status": "Succeeded",
+  "amount": {{paymentAmount}},
+  "currencyCode": "{{currency}}",
+  "occurredAtUtc": "2026-01-01T12:00:00Z"
+}
+
+### Request a refund (Admin or SuperAdmin)
+POST {{Bookia.Api_HostAddress}}/api/v1/payments/{{paymentId}}/refund
+Authorization: Bearer {{accessToken}}
+Idempotency-Key: {{refundIdempotencyKey}}
+Content-Type: application/json
+
+{
+  "amount": {{paymentAmount}},
+  "reason": "Customer refund request"
+}
+
+### List digital books owned by the authenticated customer
+GET {{Bookia.Api_HostAddress}}/api/v1/library
+Authorization: Bearer {{accessToken}}
+Accept-Language: en
+
+### Download an entitled private digital book
+GET {{Bookia.Api_HostAddress}}/api/v1/library/{{entitlementId}}/download
+Authorization: Bearer {{accessToken}}

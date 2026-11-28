@@ -21,6 +21,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bookia.Application\Bookia.Application.csproj" />
     <ProjectReference Include="..\..\src\Bookia.Domain\Bookia.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Bookia.Infrastructure\Bookia.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

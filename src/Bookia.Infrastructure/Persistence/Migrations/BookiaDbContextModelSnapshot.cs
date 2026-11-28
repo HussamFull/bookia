@@ -2112,12 +2112,10 @@ namespace Bookia.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("CurrencyCode");
 
-                    b.HasIndex("IdempotencyKey")
-                        .IsUnique();
-
-                    b.HasIndex("OrderId");
-
                     b.HasIndex("ProviderReferenceId");
+
+                    b.HasIndex("OrderId", "IdempotencyKey")
+                        .IsUnique();
 
                     b.ToTable("Payments");
                 });
@@ -2307,6 +2305,11 @@ namespace Bookia.Infrastructure.Persistence.Migrations
                         .HasMaxLength(3)
                         .HasColumnType("varchar(3)");
 
+                    b.Property<string>("IdempotencyKey")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
                     b.Property<Guid>("OrderId")
                         .HasColumnType("uniqueidentifier");
 
@@ -2337,9 +2340,10 @@ namespace Bookia.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("OrderId");
 
-                    b.HasIndex("PaymentId");
-
                     b.HasIndex("ProviderRefundReference");
+
+                    b.HasIndex("PaymentId", "IdempotencyKey")
+                        .IsUnique();
 
                     b.ToTable("Refunds");
                 });

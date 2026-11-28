@@ -1096,6 +1096,104 @@
         }
       }
     },
+    "/api/v1/payments/initiate": {
+      "post": {
+        "tags": ["Payments"],
+        "summary": "Creates an idempotent payment attempt using the order's stored amount and currency.",
+        "parameters": [
+          { "name": "Idempotency-Key", "in": "header", "required": true, "schema": { "type": "string", "minLength": 1, "maxLength": 128 } }
+        ],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/InitiatePaymentRequest" } } } },
+        "responses": {
+          "201": { "description": "Payment attempt created.", "headers": { "Location": { "schema": { "type": "string" } } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponseEnvelope" } } } },
+          "200": { "description": "Existing payment returned for an idempotent replay." },
+          "400": { "description": "Invalid payment request or missing idempotency key." },
+          "401": { "description": "Authentication required." },
+          "404": { "description": "Order not found for this customer." },
+          "409": { "description": "Order is not payable or already has an open attempt." },
+          "422": { "description": "Payment method is unavailable in this environment." }
+        }
+      }
+    },
+    "/api/v1/payments/orders/{orderId}": {
+      "get": {
+        "tags": ["Payments"],
+        "summary": "Returns payment attempts and transaction history for an owned order.",
+        "parameters": [{ "name": "orderId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": {
+          "200": { "description": "Payment attempts returned.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponseEnvelope" } } } },
+          "401": { "description": "Authentication required." },
+          "404": { "description": "Order not found for this customer." }
+        }
+      }
+    },
+    "/api/v1/payments/webhooks/{provider}": {
+      "post": {
+        "tags": ["Payments"],
+        "summary": "Verifies a provider signature and processes the webhook event once.",
+        "description": "The development provider is a local test adapter only. Live providers require their own adapter and configured webhook secret.",
+        "security": [],
+        "parameters": [
+          { "name": "provider", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "X-Bookia-Signature", "in": "header", "required": true, "description": "HMAC-SHA256 of the exact raw request body, formatted as sha256=<hex>.", "schema": { "type": "string" } }
+        ],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PaymentWebhookEvent" } } } },
+        "responses": {
+          "200": { "description": "Event processed or recognized as a duplicate.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponseEnvelope" } } } },
+          "400": { "description": "Malformed or invalid provider event." },
+          "401": { "description": "Provider signature is invalid or provider webhook is disabled." },
+          "404": { "description": "Payment reference is unknown." },
+          "413": { "description": "Webhook payload exceeds the supported size." },
+          "409": { "description": "Verified event conflicts with the stored payment or inventory reservation." }
+        }
+      }
+    },
+    "/api/v1/payments/{paymentId}/refund": {
+      "post": {
+        "tags": ["Payments"],
+        "summary": "Records an idempotent administrator-issued full or partial refund request.",
+        "parameters": [
+          { "name": "paymentId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
+          { "name": "Idempotency-Key", "in": "header", "required": true, "schema": { "type": "string", "minLength": 1, "maxLength": 128 } }
+        ],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CreateRefundRequest" } } } },
+        "responses": {
+          "201": { "description": "Refund request recorded.", "headers": { "Location": { "schema": { "type": "string" } } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponseEnvelope" } } } },
+          "200": { "description": "Existing refund returned for an idempotent replay." },
+          "401": { "description": "Authentication required." },
+          "403": { "description": "Administrator role required." },
+          "404": { "description": "Payment not found." },
+          "409": { "description": "Payment is not refundable or the idempotency key conflicts." },
+          "422": { "description": "Refund exceeds the remaining captured amount." }
+        }
+      }
+    },
+    "/api/v1/library": {
+      "get": {
+        "tags": ["Digital Library"],
+        "summary": "Lists active digital entitlements belonging to the authenticated customer.",
+        "parameters": [{ "name": "Accept-Language", "in": "header", "schema": { "type": "string", "enum": ["ar", "en"] } }],
+        "responses": {
+          "200": { "description": "Owned digital books returned.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponseEnvelope" } } } },
+          "401": { "description": "Authentication required." }
+        }
+      }
+    },
+    "/api/v1/library/{entitlementId}/download": {
+      "get": {
+        "tags": ["Digital Library"],
+        "summary": "Streams a private digital file after checking ownership, entitlement status, and download limits.",
+        "parameters": [
+          { "name": "entitlementId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": { "description": "Digital book bytes streamed without exposing the private storage path.", "content": { "application/pdf": { "schema": { "type": "string", "format": "binary" } }, "application/epub+zip": { "schema": { "type": "string", "format": "binary" } } } },
+          "401": { "description": "Authentication required." },
+          "404": { "description": "Entitlement or digital asset not found for this customer." },
+          "422": { "description": "Download limit reached or file format unsupported." }
+        }
+      }
+    },
     "/api/v1/health": {
       "get": {
         "tags": [
@@ -1810,6 +1908,108 @@
           "hasNextPage": { "type": "boolean" }
         }
       },
+      "InitiatePaymentRequest": {
+        "type": "object",
+        "required": ["orderId", "methodType"],
+        "properties": {
+          "orderId": { "type": "string", "format": "uuid" },
+          "methodType": { "type": "string", "enum": ["CashOnDelivery", "BankCard", "PayPal", "DigitalWallet", "BankTransfer"] }
+        }
+      },
+      "PaymentResponse": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "orderId": { "type": "string", "format": "uuid" },
+          "provider": { "type": "string" },
+          "methodType": { "type": "string" },
+          "amount": { "type": "number" },
+          "currencyCode": { "type": "string" },
+          "status": { "type": "string" },
+          "providerReferenceId": { "type": ["string", "null"] },
+          "checkoutUrl": { "type": ["string", "null"], "format": "uri" },
+          "instructions": { "type": ["string", "null"] },
+          "createdAtUtc": { "type": "string", "format": "date-time" }
+        }
+      },
+      "PaymentTransactionResponse": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "type": { "type": "string" },
+          "amount": { "type": "number" },
+          "currencyCode": { "type": "string" },
+          "status": { "type": "string" },
+          "providerEventId": { "type": ["string", "null"] },
+          "occurredAtUtc": { "type": "string", "format": "date-time" }
+        }
+      },
+      "PaymentDetailsResponse": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "orderId": { "type": "string", "format": "uuid" },
+          "provider": { "type": "string" },
+          "methodType": { "type": "string" },
+          "amount": { "type": "number" },
+          "currencyCode": { "type": "string" },
+          "status": { "type": "string" },
+          "providerReferenceId": { "type": ["string", "null"] },
+          "transactions": { "type": "array", "items": { "$ref": "#/components/schemas/PaymentTransactionResponse" } }
+        }
+      },
+      "PaymentWebhookEvent": {
+        "type": "object",
+        "required": ["eventId", "paymentReferenceId", "status", "amount", "currencyCode", "occurredAtUtc"],
+        "properties": {
+          "eventId": { "type": "string", "maxLength": 180 },
+          "paymentReferenceId": { "type": "string", "maxLength": 200 },
+          "status": { "type": "string", "enum": ["Succeeded", "Failed"] },
+          "amount": { "type": "number", "exclusiveMinimum": 0 },
+          "currencyCode": { "type": "string", "minLength": 3, "maxLength": 3 },
+          "occurredAtUtc": { "type": "string", "format": "date-time" }
+        }
+      },
+      "PaymentWebhookResponse": {
+        "type": "object",
+        "properties": {
+          "processed": { "type": "boolean" },
+          "duplicate": { "type": "boolean" }
+        }
+      },
+      "CreateRefundRequest": {
+        "type": "object",
+        "required": ["amount"],
+        "properties": {
+          "amount": { "type": "number", "exclusiveMinimum": 0 },
+          "reason": { "type": ["string", "null"], "maxLength": 1000 }
+        }
+      },
+      "RefundResponse": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "paymentId": { "type": "string", "format": "uuid" },
+          "orderId": { "type": "string", "format": "uuid" },
+          "amount": { "type": "number" },
+          "currencyCode": { "type": "string" },
+          "status": { "type": "string" },
+          "providerRefundReference": { "type": ["string", "null"] },
+          "createdAtUtc": { "type": "string", "format": "date-time" }
+        }
+      },
+      "DigitalLibraryItemResponse": {
+        "type": "object",
+        "properties": {
+          "entitlementId": { "type": "string", "format": "uuid" },
+          "bookVariantId": { "type": "string", "format": "uuid" },
+          "title": { "type": "string" },
+          "format": { "type": "string" },
+          "purchasedAtUtc": { "type": "string", "format": "date-time" },
+          "downloadCount": { "type": "integer" },
+          "maximumDownloads": { "type": ["integer", "null"] }
+        }
+      },
       "ApiResponseOfCheckoutPreview": {
         "type": "object",
         "required": ["success", "message"],
@@ -1872,6 +2072,8 @@
     { "name": "Cart" },
     { "name": "Checkout" },
     { "name": "Orders" },
+    { "name": "Payments" },
+    { "name": "Digital Library" },
     {
       "name": "Health"
     }
