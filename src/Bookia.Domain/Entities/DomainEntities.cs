@@ -565,9 +565,13 @@ public sealed class EmailOutboxMessage : AuditableEntity
 public sealed class AuditLog : AuditableEntity
 {
     public string? ActorId { get; set; }
+    public Guid? ActorUserId { get; set; }
     public string Action { get; set; } = string.Empty;
     public string EntityType { get; set; } = string.Empty;
     public string EntityId { get; set; } = string.Empty;
+    public string? BeforeJson { get; set; }
+    public string? AfterJson { get; set; }
+    public string? IpAddress { get; set; }
     public string? CorrelationId { get; set; }
     public string? RedactedChangeSummary { get; set; }
     public DateTimeOffset OccurredAtUtc { get; set; }

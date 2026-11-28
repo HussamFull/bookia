@@ -5,13 +5,16 @@ using Bookia.Domain.Entities;
 using Bookia.Domain.Enums;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 
 namespace Bookia.Infrastructure.Persistence.Seed;
 
 public sealed class BookiaSeeder(
     BookiaDbContext dbContext,
     RoleManager<IdentityRole<Guid>> roleManager,
-    IPrivateBookStorage privateBookStorage)
+    IPrivateBookStorage privateBookStorage,
+    UserManager<ApplicationUser> userManager,
+    IConfiguration configuration)
 {
     private static readonly string[] Roles = ["SuperAdmin", "Admin", "Customer"];
 
@@ -39,6 +42,7 @@ public sealed class BookiaSeeder(
                 }
             }
 
+            await SeedSuperAdminAsync(cancellationToken);
             await SeedCurrenciesAsync(cancellationToken);
             await SeedCountriesAndRegionsAsync(cancellationToken);
             await SeedShippingAndTaxRulesAsync(cancellationToken);
@@ -48,6 +52,47 @@ public sealed class BookiaSeeder(
             await SeedSupportContentAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         });
+    }
+
+    private async Task SeedSuperAdminAsync(CancellationToken cancellationToken)
+    {
+        string? email = configuration["Seed:SuperAdmin:Email"]?.Trim();
+        string? password = configuration["Seed:SuperAdmin:Password"];
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
+        {
+            return;
+        }
+
+        var user = await userManager.FindByEmailAsync(email);
+        if (user is null)
+        {
+            user = new ApplicationUser
+            {
+                UserName = email,
+                Email = email,
+                EmailConfirmed = true,
+                FullName = "Bookia Super Administrator",
+                IsActive = true
+            };
+            var createResult = await userManager.CreateAsync(user, password);
+            if (!createResult.Succeeded)
+            {
+                string errors = string.Join("; ", createResult.Errors.Select(error => $"{error.Code}: {error.Description}"));
+                throw new InvalidOperationException($"Could not create the configured SuperAdmin account. {errors}");
+            }
+        }
+
+        if (!await userManager.IsInRoleAsync(user, "SuperAdmin"))
+        {
+            var roleResult = await userManager.AddToRoleAsync(user, "SuperAdmin");
+            if (!roleResult.Succeeded)
+            {
+                string errors = string.Join("; ", roleResult.Errors.Select(error => $"{error.Code}: {error.Description}"));
+                throw new InvalidOperationException($"Could not assign the SuperAdmin role. {errors}");
+            }
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
     }
 
     private async Task SeedCurrenciesAsync(CancellationToken cancellationToken)

@@ -769,10 +769,14 @@ public sealed class AuditLogConfiguration : AuditableEntityConfiguration<AuditLo
         builder.Property(log => log.Action).HasMaxLength(150).IsRequired();
         builder.Property(log => log.EntityType).HasMaxLength(200).IsRequired();
         builder.Property(log => log.EntityId).HasMaxLength(200).IsRequired();
+        builder.Property(log => log.BeforeJson).HasColumnType("nvarchar(max)");
+        builder.Property(log => log.AfterJson).HasColumnType("nvarchar(max)");
+        builder.Property(log => log.IpAddress).HasMaxLength(45);
         builder.Property(log => log.CorrelationId).HasMaxLength(100);
         builder.Property(log => log.RedactedChangeSummary).HasMaxLength(4000);
         builder.HasIndex(log => new { log.EntityType, log.EntityId, log.OccurredAtUtc });
         builder.HasIndex(log => new { log.ActorId, log.OccurredAtUtc });
+        builder.HasIndex(log => new { log.ActorUserId, log.OccurredAtUtc });
     }
 }
 

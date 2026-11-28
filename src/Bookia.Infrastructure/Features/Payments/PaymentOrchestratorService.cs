@@ -7,6 +7,7 @@ using Bookia.Domain.Entities;
 using Bookia.Domain.Enums;
 using Bookia.Domain.Exceptions;
 using Bookia.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,7 +16,8 @@ namespace Bookia.Infrastructure.Features.Payments;
 public sealed class PaymentOrchestratorService(
     BookiaDbContext dbContext,
     IEnumerable<IPaymentGatewayAdapter> gatewayAdapters,
-    IDateTimeProvider dateTimeProvider) : IPaymentOrchestratorService
+    IDateTimeProvider dateTimeProvider,
+    IHttpContextAccessor httpContextAccessor) : IPaymentOrchestratorService
 {
     private const int MaximumWebhookBytes = 65_536;
     private static readonly JsonSerializerOptions WebhookJsonOptions = new(JsonSerializerDefaults.Web);
@@ -454,6 +456,58 @@ public sealed class PaymentOrchestratorService(
             };
             refund.MarkCreated(dateTimeProvider.UtcNow, administratorId.ToString());
             dbContext.Refunds.Add(refund);
+            var order = await dbContext.Orders.SingleAsync(
+                item => item.Id == payment.OrderId,
+                cancellationToken);
+            PaymentStatus oldPaymentStatus = payment.Status;
+            OrderStatus oldOrderStatus = order.Status;
+            if (refund.Status == RefundStatus.Completed)
+            {
+                decimal totalRefunded = alreadyRefunded + refund.Amount;
+                payment.Status = totalRefunded >= payment.Amount
+                    ? PaymentStatus.Refunded
+                    : PaymentStatus.PartiallyRefunded;
+                order.Status = totalRefunded >= payment.Amount
+                    ? OrderStatus.Refunded
+                    : OrderStatus.PartiallyRefunded;
+                dbContext.Notifications.Add(new Notification
+                {
+                    UserId = order.UserId,
+                    Type = NotificationType.PaymentUpdate,
+                    Title = "Refund processed",
+                    Message = $"A refund of {refund.Amount} {refund.CurrencyCode} was processed for order {order.OrderNumber}.",
+                    ReferenceType = "Refund",
+                    ReferenceId = refund.Id
+                });
+            }
+
+            var httpContext = httpContextAccessor.HttpContext;
+            dbContext.AuditLogs.Add(new AuditLog
+            {
+                ActorId = administratorId.ToString(),
+                ActorUserId = administratorId,
+                Action = "Payment.RefundCreated",
+                EntityType = nameof(Refund),
+                EntityId = refund.Id.ToString(),
+                BeforeJson = JsonSerializer.Serialize(new
+                {
+                    PaymentStatus = oldPaymentStatus.ToString(),
+                    OrderStatus = oldOrderStatus.ToString(),
+                    AlreadyRefunded = alreadyRefunded
+                }),
+                AfterJson = JsonSerializer.Serialize(new
+                {
+                    refund.Amount,
+                    refund.CurrencyCode,
+                    Status = refund.Status.ToString(),
+                    PaymentStatus = payment.Status.ToString(),
+                    OrderStatus = order.Status.ToString()
+                }),
+                IpAddress = httpContext?.Connection.RemoteIpAddress?.ToString(),
+                CorrelationId = httpContext?.TraceIdentifier,
+                RedactedChangeSummary = $"Refund created for payment {payment.Id}.",
+                OccurredAtUtc = dateTimeProvider.UtcNow
+            });
             try
             {
                 await dbContext.SaveChangesAsync(cancellationToken);

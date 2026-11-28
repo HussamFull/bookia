@@ -27,6 +27,14 @@ secrets.json
 storage/
 private-storage/
 wwwroot/uploads/
+!src/Bookia.Application/Abstractions/Storage/
+src/Bookia.Application/Abstractions/Storage/*
+!src/Bookia.Application/Abstractions/Storage/IBookImageStorage.cs
+!src/Bookia.Application/Abstractions/Storage/IPrivateBookStorage.cs
+!src/Bookia.Infrastructure/Storage/
+src/Bookia.Infrastructure/Storage/*
+!src/Bookia.Infrastructure/Storage/LocalBookImageStorage.cs
+!src/Bookia.Infrastructure/Storage/LocalPrivateBookStorage.cs
 *.pfx
 *.key
 *.pem

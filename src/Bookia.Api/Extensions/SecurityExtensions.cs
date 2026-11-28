@@ -6,6 +6,8 @@ using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using System.Security.Claims;
 using System.Text;
+using Bookia.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 
 namespace Bookia.Api.Extensions;
 
@@ -15,6 +17,8 @@ namespace Bookia.Api.Extensions;
 public static class SecurityExtensions
 {
     public const string CorsPolicyName = "BookiaCorsPolicy";
+    public const string AdminPolicyName = "AdminAccess";
+    public const string SuperAdminPolicyName = "SuperAdminOnly";
     public const string GlobalRateLimitPolicy = "global";
     public const string AuthRateLimitPolicy = "auth";
     public const string AuthOtpRateLimitPolicy = "auth-otp";
@@ -68,18 +72,38 @@ public static class SecurityExtensions
                 };
                 options.Events = new JwtBearerEvents
                 {
-                    OnTokenValidated = context =>
+                    OnTokenValidated = async context =>
                     {
                         if (context.Principal?.FindFirstValue("token_type") != "access")
                         {
                             context.Fail("The supplied JWT is not an access token.");
+                            return;
                         }
 
-                        return Task.CompletedTask;
+                        string? subject = context.Principal.FindFirstValue("sub");
+                        if (!Guid.TryParse(subject, out Guid userId))
+                        {
+                            context.Fail("The supplied JWT has no valid user identifier.");
+                            return;
+                        }
+
+                        var dbContext = context.HttpContext.RequestServices.GetRequiredService<BookiaDbContext>();
+                        bool active = await dbContext.Users.AsNoTracking()
+                            .AnyAsync(user => user.Id == userId && user.IsActive, context.HttpContext.RequestAborted);
+                        if (!active)
+                        {
+                            context.Fail("The user account is inactive.");
+                        }
                     }
                 };
             });
-        services.AddAuthorization();
+        services.AddAuthorization(options =>
+        {
+            options.AddPolicy(AdminPolicyName, policy =>
+                policy.RequireAuthenticatedUser().RequireRole("Admin", "SuperAdmin"));
+            options.AddPolicy(SuperAdminPolicyName, policy =>
+                policy.RequireAuthenticatedUser().RequireRole("SuperAdmin"));
+        });
 
         var rateOptions = configuration.GetSection(RateLimitingOptions.SectionName).Get<RateLimitingOptions>()
             ?? new RateLimitingOptions();

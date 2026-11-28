@@ -55,6 +55,7 @@ public static class DependencyInjection
     {
         ArgumentNullException.ThrowIfNull(configuration);
 
+        services.AddHttpContextAccessor();
         services.AddSingleton<IDateTimeProvider, SystemDateTimeProvider>();
         services.AddSingleton<AuditableEntityInterceptor>();
 
@@ -117,6 +118,7 @@ public static class DependencyInjection
         services.AddScoped<ICheckoutService>(provider => provider.GetRequiredService<CheckoutService>());
         services.AddScoped<IOrderService, OrderService>();
         services.AddSingleton<IAvatarStorage, LocalAvatarStorage>();
+        services.AddSingleton<IBookImageStorage, LocalBookImageStorage>();
         services.AddSingleton<IPrivateBookStorage, LocalPrivateBookStorage>();
         services.AddScoped<IPaymentGatewayAdapter, CashOnDeliveryGatewayAdapter>();
         services.AddScoped<IPaymentGatewayAdapter, BankTransferGatewayAdapter>();
