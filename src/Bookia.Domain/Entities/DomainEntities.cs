@@ -11,6 +11,8 @@ public sealed class ApplicationUser : IdentityUser<Guid>
     public string PreferredLanguage { get; set; } = "en";
     public string PreferredCurrencyCode { get; set; } = "EUR";
     public Guid? CountryId { get; set; }
+    public string? City { get; set; }
+    public string? AddressLine { get; set; }
     public bool IsActive { get; set; } = true;
     public DateTimeOffset CreatedAtUtc { get; set; }
     public DateTimeOffset? UpdatedAtUtc { get; set; }
@@ -253,6 +255,13 @@ public sealed class Banner : AuditableEntity
     public DateTimeOffset? StartsAtUtc { get; set; }
     public DateTimeOffset? EndsAtUtc { get; set; }
     public bool IsActive { get; set; } = true;
+}
+
+public sealed class BannerTranslation : AuditableEntity
+{
+    public Guid BannerId { get; set; }
+    public string LanguageCode { get; set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
 }
 
 public sealed class Warehouse : AuditableEntity

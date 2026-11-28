@@ -27,6 +27,8 @@ public sealed class ApplicationUserConfiguration : IEntityTypeConfiguration<Appl
         builder.Property(user => user.ProfileImageKey).HasMaxLength(500);
         builder.Property(user => user.PreferredLanguage).HasMaxLength(10).IsRequired();
         builder.Property(user => user.PreferredCurrencyCode).HasMaxLength(3).IsRequired();
+        builder.Property(user => user.City).HasMaxLength(120);
+        builder.Property(user => user.AddressLine).HasMaxLength(300);
         builder.Property(user => user.CreatedAtUtc).IsRequired();
         builder.Property(user => user.UpdatedAtUtc);
         builder.Property(user => user.LastLoginAtUtc);
@@ -348,6 +350,18 @@ public sealed class BannerConfiguration : AuditableEntityConfiguration<Banner>
         builder.Property(banner => banner.ImageStorageKey).HasMaxLength(500).IsRequired();
         builder.Property(banner => banner.TargetUrl).HasMaxLength(1000);
         builder.HasIndex(banner => new { banner.IsActive, banner.DisplayOrder });
+    }
+}
+
+public sealed class BannerTranslationConfiguration : AuditableEntityConfiguration<BannerTranslation>
+{
+    public override void Configure(EntityTypeBuilder<BannerTranslation> builder)
+    {
+        base.Configure(builder);
+        builder.Property(translation => translation.LanguageCode).HasMaxLength(10).IsRequired();
+        builder.Property(translation => translation.Title).HasMaxLength(200).IsRequired();
+        builder.HasIndex(translation => new { translation.BannerId, translation.LanguageCode }).IsUnique();
+        builder.HasOne<Banner>().WithMany().HasForeignKey(translation => translation.BannerId).OnDelete(DeleteBehavior.Cascade);
     }
 }
 

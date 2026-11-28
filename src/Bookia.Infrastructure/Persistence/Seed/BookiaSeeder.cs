@@ -1,5 +1,6 @@
 using System.Data;
 using Bookia.Domain.Entities;
+using Bookia.Domain.Enums;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -37,6 +38,7 @@ public sealed class BookiaSeeder(
 
             await SeedCurrenciesAsync(cancellationToken);
             await SeedCountriesAndRegionsAsync(cancellationToken);
+            await SeedCatalogAsync(cancellationToken);
             await SeedSettingsAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         });
@@ -69,16 +71,19 @@ public sealed class BookiaSeeder(
             new Country
             {
                 IsoAlpha2Code = "DE", IsoAlpha3Code = "DEU", Name = "Germany",
+                LocalizedNamesJson = """{"ar":"ألمانيا","en":"Germany"}""",
                 DefaultCurrencyCode = "EUR", PhonePrefix = "+49"
             },
             new Country
             {
                 IsoAlpha2Code = "US", IsoAlpha3Code = "USA", Name = "United States",
+                LocalizedNamesJson = """{"ar":"الولايات المتحدة","en":"United States"}""",
                 DefaultCurrencyCode = "USD", PhonePrefix = "+1"
             },
             new Country
             {
                 IsoAlpha2Code = "SY", IsoAlpha3Code = "SYR", Name = "Syria",
+                LocalizedNamesJson = """{"ar":"سوريا","en":"Syria"}""",
                 DefaultCurrencyCode = "SYP", PhonePrefix = "+963"
             }
         };
@@ -100,34 +105,351 @@ public sealed class BookiaSeeder(
                 || country.IsoAlpha2Code == "US"
                 || country.IsoAlpha2Code == "SY")
             .ToDictionaryAsync(country => country.IsoAlpha2Code, country => country.Id, cancellationToken);
+        var countryNames = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["DE"] = "ألمانيا",
+            ["US"] = "الولايات المتحدة",
+            ["SY"] = "سوريا"
+        };
+        var storedCountries = await dbContext.Countries
+            .Where(country => countryIds.Values.Contains(country.Id))
+            .ToListAsync(cancellationToken);
+        foreach (var country in storedCountries.Where(country => country.LocalizedNamesJson is null))
+        {
+            country.LocalizedNamesJson = System.Text.Json.JsonSerializer.Serialize(
+                new Dictionary<string, string>
+                {
+                    ["en"] = country.Name,
+                    ["ar"] = countryNames[country.IsoAlpha2Code]
+                });
+        }
 
         var regions = new[]
         {
-            (Country: "DE", Code: "BE", Name: "Berlin"),
-            (Country: "US", Code: "CA", Name: "California"),
-            (Country: "SY", Code: "DI", Name: "Damascus"),
-            (Country: "SY", Code: "HL", Name: "Aleppo"),
-            (Country: "SY", Code: "HM", Name: "Homs")
+            (Country: "DE", Code: "BE", Name: "Berlin", ArabicName: "برلين"),
+            (Country: "US", Code: "CA", Name: "California", ArabicName: "كاليفورنيا"),
+            (Country: "SY", Code: "DI", Name: "Damascus", ArabicName: "دمشق"),
+            (Country: "SY", Code: "HL", Name: "Aleppo", ArabicName: "حلب"),
+            (Country: "SY", Code: "HM", Name: "Homs", ArabicName: "حمص")
         };
 
         foreach (var region in regions)
         {
             var countryId = countryIds[region.Country];
-            if (!await dbContext.Regions.AnyAsync(
-                    item => item.CountryId == countryId && item.Code == region.Code,
-                    cancellationToken))
+            var storedRegion = await dbContext.Regions.SingleOrDefaultAsync(
+                item => item.CountryId == countryId && item.Code == region.Code,
+                cancellationToken);
+            if (storedRegion is null)
             {
                 dbContext.Regions.Add(new Region
                 {
                     CountryId = countryId,
                     Code = region.Code,
-                    Name = region.Name
+                    Name = region.Name,
+                    LocalizedNamesJson = System.Text.Json.JsonSerializer.Serialize(
+                        new Dictionary<string, string> { ["en"] = region.Name, ["ar"] = region.ArabicName })
                 });
+            }
+            else if (storedRegion.LocalizedNamesJson is null)
+            {
+                storedRegion.LocalizedNamesJson = System.Text.Json.JsonSerializer.Serialize(
+                    new Dictionary<string, string>
+                    {
+                        ["en"] = region.Name,
+                        ["ar"] = region.ArabicName
+                    });
             }
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);
     }
+
+    private async Task SeedCatalogAsync(CancellationToken cancellationToken)
+    {
+        var categorySeeds = new[]
+        {
+            new CategorySeed("fiction", "Fiction", "الأدب والرواية", null, 1),
+            new CategorySeed("technology", "Technology", "التقنية", null, 2),
+            new CategorySeed("children", "Children", "كتب الأطفال", null, 3),
+            new CategorySeed("history", "History", "التاريخ", null, 4),
+            new CategorySeed("literature", "Literature", "الأدب", "fiction", 1),
+            new CategorySeed("programming", "Programming", "البرمجة", "technology", 1)
+        };
+
+        foreach (var seed in categorySeeds)
+        {
+            var category = await dbContext.Categories
+                .SingleOrDefaultAsync(item => item.Slug == seed.Slug, cancellationToken);
+            if (category is null)
+            {
+                var parent = seed.ParentSlug is null
+                    ? null
+                    : await dbContext.Categories.SingleAsync(
+                        item => item.Slug == seed.ParentSlug,
+                        cancellationToken);
+                category = new Category
+                {
+                    Slug = seed.Slug,
+                    ParentCategoryId = parent?.Id,
+                    DisplayOrder = seed.DisplayOrder,
+                    IsActive = true
+                };
+                dbContext.Categories.Add(category);
+                await dbContext.SaveChangesAsync(cancellationToken);
+            }
+
+            await AddCategoryTranslationAsync(category.Id, "en", seed.EnglishName, cancellationToken);
+            await AddCategoryTranslationAsync(category.Id, "ar", seed.ArabicName, cancellationToken);
+        }
+
+        var authors = new[]
+        {
+            new Author { Slug = "layla-haddad", Name = "Layla Haddad" },
+            new Author { Slug = "samir-khalil", Name = "Samir Khalil" },
+            new Author { Slug = "nora-mansour", Name = "Nora Mansour" }
+        };
+        foreach (var author in authors)
+        {
+            if (!await dbContext.Authors.AnyAsync(item => item.Slug == author.Slug, cancellationToken))
+            {
+                dbContext.Authors.Add(author);
+            }
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+        var countries = await dbContext.Countries
+            .ToDictionaryAsync(country => country.IsoAlpha2Code, cancellationToken);
+        var publisherSeeds = new[]
+        {
+            new Publisher { Name = "Bookia Press", CountryId = countries["DE"].Id },
+            new Publisher { Name = "Cedar House Publishing", CountryId = countries["SY"].Id }
+        };
+        foreach (var publisher in publisherSeeds)
+        {
+            if (!await dbContext.Publishers.AnyAsync(item => item.Name == publisher.Name, cancellationToken))
+            {
+                dbContext.Publishers.Add(publisher);
+            }
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+        var categoryIds = await dbContext.Categories
+            .ToDictionaryAsync(category => category.Slug, category => category.Id, cancellationToken);
+        var authorIds = await dbContext.Authors
+            .ToDictionaryAsync(author => author.Slug, author => author.Id, cancellationToken);
+        var publisherIds = await dbContext.Publishers
+            .ToDictionaryAsync(publisher => publisher.Name, publisher => publisher.Id, cancellationToken);
+        var books = new[]
+        {
+            new BookSeed(
+                "quiet-page", "The Quiet Page", "الصفحة الهادئة", "9780000000001", "literature",
+                "layla-haddad", "Cedar House Publishing", ProductType.Physical, BookFormat.Paperback,
+                14.99m, 16.49m, 175000m, 24, 184, 4.7m, 256),
+            new BookSeed(
+                "city-of-letters", "City of Letters", "مدينة الرسائل", "9780000000002", "literature",
+                "samir-khalil", "Cedar House Publishing", ProductType.Physical, BookFormat.Hardcover,
+                22m, 24m, 260000m, 12, 132, 4.5m, 384),
+            new BookSeed(
+                "first-steps-in-code", "First Steps in Code", "خطواتك الأولى في البرمجة", "9780000000003", "programming",
+                "nora-mansour", "Bookia Press", ProductType.Digital, BookFormat.Pdf,
+                9.5m, 10.5m, 110000m, 0, 211, 4.8m, 198),
+            new BookSeed(
+                "stories-under-the-moon", "Stories Under the Moon", "حكايات تحت القمر", "9780000000004", "children",
+                "layla-haddad", "Cedar House Publishing", ProductType.Physical, BookFormat.Paperback,
+                11m, 12m, 125000m, 35, 91, 4.6m, 96),
+            new BookSeed(
+                "world-history-illustrated", "World History Illustrated", "تاريخ العالم المصور", "9780000000005", "history",
+                "samir-khalil", "Bookia Press", ProductType.Physical, BookFormat.Hardcover,
+                27m, 29m, 315000m, 8, 77, 4.4m, 512),
+            new BookSeed(
+                "modern-dotnet-guide", "Modern .NET Guide", "دليل دوت نت الحديث", "9780000000006", "programming",
+                "nora-mansour", "Bookia Press", ProductType.Digital, BookFormat.Epub,
+                12m, 13m, 140000m, 0, 65, 4.9m, 320)
+        };
+
+        var warehouse = await dbContext.Warehouses
+            .SingleOrDefaultAsync(item => item.Name == "Bookia Main Warehouse", cancellationToken);
+        if (warehouse is null)
+        {
+            warehouse = new Warehouse
+            {
+                Name = "Bookia Main Warehouse",
+                CountryId = countries["DE"].Id,
+                Address = "Berlin, Germany",
+                IsActive = true
+            };
+            dbContext.Warehouses.Add(warehouse);
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+
+        foreach (var seed in books)
+        {
+            var book = await dbContext.Books
+                .SingleOrDefaultAsync(item => item.Slug == seed.Slug, cancellationToken);
+            if (book is not null)
+            {
+                continue;
+            }
+
+            book = new Book
+            {
+                Slug = seed.Slug,
+                Isbn13 = seed.Isbn13,
+                PublisherId = publisherIds[seed.PublisherName],
+                CategoryId = categoryIds[seed.CategorySlug],
+                ProductType = seed.ProductType,
+                PublicationDate = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-seed.SalesCount % 90)),
+                LanguageCode = "en",
+                PageCount = seed.PageCount,
+                AverageRating = seed.Rating,
+                ReviewCount = Math.Max(1, (int)(seed.SalesCount / 3)),
+                SalesCount = seed.SalesCount,
+                IsActive = true,
+                IsPublished = true
+            };
+            dbContext.Books.Add(book);
+            await dbContext.SaveChangesAsync(cancellationToken);
+            dbContext.BookTranslations.AddRange(
+                new BookTranslation
+                {
+                    BookId = book.Id,
+                    LanguageCode = "en",
+                    Title = seed.EnglishTitle,
+                    Description = $"A sample Bookia catalog title: {seed.EnglishTitle}."
+                },
+                new BookTranslation
+                {
+                    BookId = book.Id,
+                    LanguageCode = "ar",
+                    Title = seed.ArabicTitle,
+                    Description = $"عنوان تجريبي من كتالوج بوكية: {seed.ArabicTitle}."
+                });
+            dbContext.BookAuthors.Add(new BookAuthor
+            {
+                BookId = book.Id,
+                AuthorId = authorIds[seed.AuthorSlug],
+                SortOrder = 0
+            });
+            dbContext.BookImages.Add(new BookImage
+            {
+                BookId = book.Id,
+                StorageKey = $"catalog/covers/{seed.Slug}.jpg",
+                AltText = seed.EnglishTitle,
+                DisplayOrder = 0,
+                IsCover = true
+            });
+            var variant = new BookVariant
+            {
+                BookId = book.Id,
+                Sku = $"BOOKIA-{seed.Slug.ToUpperInvariant()}",
+                Format = seed.Format,
+                ProductType = seed.ProductType,
+                IsActive = true
+            };
+            dbContext.BookVariants.Add(variant);
+            await dbContext.SaveChangesAsync(cancellationToken);
+            dbContext.BookVariantPrices.AddRange(
+                new BookVariantPrice { BookVariantId = variant.Id, CurrencyCode = "EUR", Amount = seed.EurPrice },
+                new BookVariantPrice { BookVariantId = variant.Id, CurrencyCode = "USD", Amount = seed.UsdPrice },
+                new BookVariantPrice { BookVariantId = variant.Id, CurrencyCode = "SYP", Amount = seed.SypPrice });
+            if (seed.ProductType == ProductType.Physical)
+            {
+                dbContext.Inventories.Add(new Inventory
+                {
+                    BookVariantId = variant.Id,
+                    WarehouseId = warehouse.Id,
+                    QuantityOnHand = seed.Stock,
+                    QuantityReserved = 0,
+                    ReorderThreshold = 5
+                });
+            }
+
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+
+        var banner = await dbContext.Banners
+            .SingleOrDefaultAsync(item => item.Title == "Discover your next favorite", cancellationToken);
+        if (banner is null)
+        {
+            banner = new Banner
+            {
+                Title = "Discover your next favorite",
+                ImageStorageKey = "catalog/banners/home-discover.jpg",
+                TargetType = BannerTargetType.Category,
+                TargetId = categoryIds["literature"],
+                DisplayOrder = 1,
+                IsActive = true
+            };
+            dbContext.Banners.Add(banner);
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+
+        if (!await dbContext.BannerTranslations.AnyAsync(
+                item => item.BannerId == banner.Id && item.LanguageCode == "en",
+                cancellationToken))
+        {
+            dbContext.BannerTranslations.AddRange(
+                new BannerTranslation
+                {
+                    BannerId = banner.Id,
+                    LanguageCode = "en",
+                    Title = "Discover your next favorite"
+                },
+                new BannerTranslation
+                {
+                    BannerId = banner.Id,
+                    LanguageCode = "ar",
+                    Title = "اكتشف كتابك المفضل القادم"
+                });
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task AddCategoryTranslationAsync(
+        Guid categoryId,
+        string languageCode,
+        string name,
+        CancellationToken cancellationToken)
+    {
+        if (!await dbContext.CategoryTranslations.AnyAsync(
+                item => item.CategoryId == categoryId && item.LanguageCode == languageCode,
+                cancellationToken))
+        {
+            dbContext.CategoryTranslations.Add(new CategoryTranslation
+            {
+                CategoryId = categoryId,
+                LanguageCode = languageCode,
+                Name = name
+            });
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+    }
+
+    private sealed record CategorySeed(
+        string Slug,
+        string EnglishName,
+        string ArabicName,
+        string? ParentSlug,
+        int DisplayOrder);
+
+    private sealed record BookSeed(
+        string Slug,
+        string EnglishTitle,
+        string ArabicTitle,
+        string Isbn13,
+        string CategorySlug,
+        string AuthorSlug,
+        string PublisherName,
+        ProductType ProductType,
+        BookFormat Format,
+        decimal EurPrice,
+        decimal UsdPrice,
+        decimal SypPrice,
+        int Stock,
+        long SalesCount,
+        decimal Rating,
+        int PageCount);
 
     private async Task SeedSettingsAsync(CancellationToken cancellationToken)
     {

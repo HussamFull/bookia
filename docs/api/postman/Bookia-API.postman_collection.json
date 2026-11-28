@@ -35,6 +35,46 @@
       "key": "nonce",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "countryId",
+      "type": "string",
+      "value": ""
+    },
+    {
+      "key": "regionId",
+      "type": "string",
+      "value": ""
+    },
+    {
+      "key": "addressId",
+      "type": "string",
+      "value": ""
+    },
+    {
+      "key": "categoryId",
+      "type": "string",
+      "value": ""
+    },
+    {
+      "key": "authorId",
+      "type": "string",
+      "value": ""
+    },
+    {
+      "key": "publisherId",
+      "type": "string",
+      "value": ""
+    },
+    {
+      "key": "bookSlug",
+      "type": "string",
+      "value": "quiet-page"
+    },
+    {
+      "key": "countryCode",
+      "type": "string",
+      "value": "SY"
     }
   ],
   "auth": {
@@ -532,6 +572,558 @@
               ]
             }
           },
+          "response": []
+        }
+      ]
+    },
+    {
+      "description": "Phase 4 profile and saved-address management, localized home/catalog, and country/currency lookup endpoints.",
+      "name": "Phase 4 - Profile, Addresses & Catalog",
+      "item": [
+        {
+          "request": {
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "raw": "{{baseUrl}}/api/v1/profile",
+              "path": [
+                "api",
+                "v1",
+                "profile"
+              ]
+            },
+            "header": []
+          },
+          "name": "GET Profile",
+          "response": []
+        },
+        {
+          "request": {
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "raw": "{{baseUrl}}/api/v1/profile",
+              "path": [
+                "api",
+                "v1",
+                "profile"
+              ]
+            },
+            "method": "PUT",
+            "body": {
+              "raw": "{\r\n    \"city\":  \"Damascus\",\r\n    \"fullName\":  \"Bookia Customer\",\r\n    \"preferredCurrencyCode\":  \"EUR\",\r\n    \"phone\":  \"+963 911 123456\",\r\n    \"countryId\":  \"{{countryId}}\",\r\n    \"address\":  \"Street 1\",\r\n    \"preferredLanguage\":  \"en\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "mode": "raw"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "name": "PUT Profile",
+          "response": []
+        },
+        {
+          "request": {
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "raw": "{{baseUrl}}/api/v1/profile/password",
+              "path": [
+                "api",
+                "v1",
+                "profile",
+                "password"
+              ]
+            },
+            "method": "PUT",
+            "body": {
+              "raw": "{\r\n    \"newPassword\":  \"Another!Pass456\",\r\n    \"confirmNewPassword\":  \"Another!Pass456\",\r\n    \"currentPassword\":  \"Bookia!Pass123\",\r\n    \"currentRefreshToken\":  \"{{refreshToken}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "mode": "raw"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "name": "PUT Change Password",
+          "response": []
+        },
+        {
+          "request": {
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "raw": "{{baseUrl}}/api/v1/profile/avatar",
+              "path": [
+                "api",
+                "v1",
+                "profile",
+                "avatar"
+              ]
+            },
+            "method": "POST",
+            "body": {
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": ""
+                }
+              ],
+              "mode": "formdata"
+            },
+            "header": []
+          },
+          "name": "POST Upload Avatar",
+          "response": []
+        },
+        {
+          "request": {
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "raw": "{{baseUrl}}/api/v1/addresses",
+              "path": [
+                "api",
+                "v1",
+                "addresses"
+              ]
+            },
+            "header": []
+          },
+          "name": "GET Addresses",
+          "response": []
+        },
+        {
+          "request": {
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "raw": "{{baseUrl}}/api/v1/addresses",
+              "path": [
+                "api",
+                "v1",
+                "addresses"
+              ]
+            },
+            "method": "POST",
+            "body": {
+              "raw": "{\r\n    \"addressLine2\":  null,\r\n    \"postalCode\":  null,\r\n    \"regionId\":  \"{{regionId}}\",\r\n    \"deliveryInstructions\":  null,\r\n    \"city\":  \"Damascus\",\r\n    \"recipientName\":  \"Bookia Customer\",\r\n    \"isDefault\":  true,\r\n    \"addressLine1\":  \"Street 1\",\r\n    \"phone\":  \"+963 911 123456\",\r\n    \"countryId\":  \"{{countryId}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "mode": "raw"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "name": "POST Address",
+          "response": []
+        },
+        {
+          "request": {
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "raw": "{{baseUrl}}/api/v1/addresses/{{addressId}}",
+              "path": [
+                "api",
+                "v1",
+                "addresses",
+                "{{addressId}}"
+              ]
+            },
+            "method": "PUT",
+            "body": {
+              "raw": "{\r\n    \"addressLine2\":  null,\r\n    \"postalCode\":  null,\r\n    \"regionId\":  \"{{regionId}}\",\r\n    \"deliveryInstructions\":  null,\r\n    \"city\":  \"Damascus\",\r\n    \"recipientName\":  \"Bookia Customer\",\r\n    \"isDefault\":  true,\r\n    \"addressLine1\":  \"Street 1\",\r\n    \"phone\":  \"+963 911 123456\",\r\n    \"countryId\":  \"{{countryId}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "mode": "raw"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "name": "PUT Address",
+          "response": []
+        },
+        {
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "raw": "{{baseUrl}}/api/v1/addresses/{{addressId}}",
+              "path": [
+                "api",
+                "v1",
+                "addresses",
+                "{{addressId}}"
+              ]
+            },
+            "header": []
+          },
+          "name": "DELETE Address",
+          "response": []
+        },
+        {
+          "request": {
+            "method": "PUT",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "raw": "{{baseUrl}}/api/v1/addresses/{{addressId}}/default",
+              "path": [
+                "api",
+                "v1",
+                "addresses",
+                "{{addressId}}",
+                "default"
+              ]
+            },
+            "header": []
+          },
+          "name": "PUT Set Default Address",
+          "response": []
+        },
+        {
+          "request": {
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "raw": "{{baseUrl}}/api/v1/home",
+              "path": [
+                "api",
+                "v1",
+                "home"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "ar"
+              },
+              {
+                "key": "X-Currency",
+                "value": "SYP"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "name": "GET Home (Arabic / SYP)",
+          "response": []
+        },
+        {
+          "request": {
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "raw": "{{baseUrl}}/api/v1/categories",
+              "path": [
+                "api",
+                "v1",
+                "categories"
+              ]
+            },
+            "header": [
+              {
+                "key": "A",
+                "value": "c"
+              },
+              {
+                "key": "a",
+                "value": "r"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "name": "GET Category Tree",
+          "response": []
+        },
+        {
+          "request": {
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "raw": "{{baseUrl}}/api/v1/categories/{{categoryId}}",
+              "path": [
+                "api",
+                "v1",
+                "categories",
+                "{{categoryId}}"
+              ]
+            },
+            "header": [
+              {
+                "key": "A",
+                "value": "c"
+              },
+              {
+                "key": "e",
+                "value": "n"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "name": "GET Category Details",
+          "response": []
+        },
+        {
+          "request": {
+            "method": "GET",
+            "url": {
+              "query": [
+                {
+                  "key": "search",
+                  "value": "code",
+                  "disabled": false
+                },
+                {
+                  "key": "categoryId",
+                  "value": "{{categoryId}}",
+                  "disabled": false
+                },
+                {
+                  "key": "authorId",
+                  "value": "{{authorId}}",
+                  "disabled": false
+                },
+                {
+                  "key": "publisherId",
+                  "value": "{{publisherId}}",
+                  "disabled": false
+                },
+                {
+                  "key": "format",
+                  "value": "Pdf",
+                  "disabled": false
+                },
+                {
+                  "key": "minPrice",
+                  "value": "1",
+                  "disabled": false
+                },
+                {
+                  "key": "maxPrice",
+                  "value": "25",
+                  "disabled": false
+                },
+                {
+                  "key": "inStock",
+                  "value": "true",
+                  "disabled": false
+                },
+                {
+                  "key": "sort",
+                  "value": "PriceAsc",
+                  "disabled": false
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": false
+                },
+                {
+                  "key": "pageSize",
+                  "value": "20",
+                  "disabled": false
+                }
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "raw": "{{baseUrl}}/api/v1/books?search=code&categoryId={{categoryId}}&authorId={{authorId}}&publisherId={{publisherId}}&format=Pdf&minPrice=1&maxPrice=25&inStock=true&sort=PriceAsc&page=1&pageSize=20",
+              "path": [
+                "api",
+                "v1",
+                "books"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "en"
+              },
+              {
+                "key": "X-Currency",
+                "value": "USD"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "name": "GET Search Books",
+          "response": []
+        },
+        {
+          "request": {
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "raw": "{{baseUrl}}/api/v1/books/{{bookSlug}}",
+              "path": [
+                "api",
+                "v1",
+                "books",
+                "{{bookSlug}}"
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "ar"
+              },
+              {
+                "key": "X-Currency",
+                "value": "SYP"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "name": "GET Book Details",
+          "response": []
+        },
+        {
+          "request": {
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "raw": "{{baseUrl}}/api/v1/localization/countries",
+              "path": [
+                "api",
+                "v1",
+                "localization",
+                "countries"
+              ]
+            },
+            "header": [
+              {
+                "key": "A",
+                "value": "c"
+              },
+              {
+                "key": "a",
+                "value": "r"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "name": "GET Countries",
+          "response": []
+        },
+        {
+          "request": {
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "raw": "{{baseUrl}}/api/v1/localization/currencies",
+              "path": [
+                "api",
+                "v1",
+                "localization",
+                "currencies"
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "name": "GET Currencies",
+          "response": []
+        },
+        {
+          "request": {
+            "method": "GET",
+            "url": {
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "raw": "{{baseUrl}}/api/v1/localization/countries/{{countryCode}}/regions",
+              "path": [
+                "api",
+                "v1",
+                "localization",
+                "countries",
+                "{{countryCode}}",
+                "regions"
+              ]
+            },
+            "header": [
+              {
+                "key": "A",
+                "value": "c"
+              },
+              {
+                "key": "a",
+                "value": "r"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "name": "GET Country Regions",
           "response": []
         }
       ]

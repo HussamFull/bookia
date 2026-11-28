@@ -31,6 +31,7 @@ public sealed class BookiaDbContext(
     public DbSet<BookImage> BookImages => Set<BookImage>();
     public DbSet<BookDigitalAsset> BookDigitalAssets => Set<BookDigitalAsset>();
     public DbSet<Banner> Banners => Set<Banner>();
+    public DbSet<BannerTranslation> BannerTranslations => Set<BannerTranslation>();
     public DbSet<Warehouse> Warehouses => Set<Warehouse>();
     public DbSet<Inventory> Inventories => Set<Inventory>();
     public DbSet<InventoryTransaction> InventoryTransactions => Set<InventoryTransaction>();

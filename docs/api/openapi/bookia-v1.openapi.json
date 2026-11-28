@@ -639,6 +639,284 @@
         }
       }
     },
+    "/api/v1/profile": {
+      "get": {
+        "tags": ["Profile"],
+        "summary": "Gets the authenticated user's profile.",
+        "responses": {
+          "200": {
+            "description": "Profile retrieved.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiResponseEnvelope" }
+              }
+            }
+          },
+          "401": { "description": "Authentication required." }
+        },
+        "security": [{ "Bearer": [] }]
+      },
+      "put": {
+        "tags": ["Profile"],
+        "summary": "Updates the authenticated user's profile and localization preferences.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/UpdateProfileRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Profile updated.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponseEnvelope" } } } },
+          "400": { "description": "Invalid profile fields." },
+          "401": { "description": "Authentication required." }
+        },
+        "security": [{ "Bearer": [] }]
+      }
+    },
+    "/api/v1/profile/password": {
+      "put": {
+        "tags": ["Profile"],
+        "summary": "Changes the current password and revokes other refresh-token sessions.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ChangePasswordRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Password changed." },
+          "400": { "description": "Password requirements or confirmation failed." },
+          "401": { "description": "Current password is incorrect or authentication is required." }
+        },
+        "security": [{ "Bearer": [] }]
+      }
+    },
+    "/api/v1/profile/avatar": {
+      "post": {
+        "tags": ["Profile"],
+        "summary": "Uploads a private JPEG, PNG, or WebP profile avatar.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["file"],
+                "properties": {
+                  "file": { "type": "string", "format": "binary" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Avatar stored." },
+          "400": { "description": "Unsupported or invalid image." },
+          "401": { "description": "Authentication required." }
+        },
+        "security": [{ "Bearer": [] }]
+      }
+    },
+    "/api/v1/addresses": {
+      "get": {
+        "tags": ["Addresses"],
+        "summary": "Lists the authenticated user's saved addresses.",
+        "responses": {
+          "200": { "description": "Address list retrieved.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponseEnvelope" } } } },
+          "401": { "description": "Authentication required." }
+        },
+        "security": [{ "Bearer": [] }]
+      },
+      "post": {
+        "tags": ["Addresses"],
+        "summary": "Adds an address belonging to the authenticated user.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/UserAddressRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Address created." },
+          "400": { "description": "Invalid country, region, or address fields." },
+          "401": { "description": "Authentication required." }
+        },
+        "security": [{ "Bearer": [] }]
+      }
+    },
+    "/api/v1/addresses/{addressId}": {
+      "put": {
+        "tags": ["Addresses"],
+        "summary": "Updates an address owned by the authenticated user.",
+        "parameters": [
+          { "name": "addressId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/UserAddressRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Address updated." },
+          "400": { "description": "Invalid country, region, or address fields." },
+          "404": { "description": "Address not found." }
+        },
+        "security": [{ "Bearer": [] }]
+      },
+      "delete": {
+        "tags": ["Addresses"],
+        "summary": "Deletes an address owned by the authenticated user.",
+        "parameters": [
+          { "name": "addressId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": { "description": "Address deleted." },
+          "404": { "description": "Address not found." }
+        },
+        "security": [{ "Bearer": [] }]
+      }
+    },
+    "/api/v1/addresses/{addressId}/default": {
+      "put": {
+        "tags": ["Addresses"],
+        "summary": "Sets an owned address as the default delivery address.",
+        "parameters": [
+          { "name": "addressId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": { "description": "Default address updated." },
+          "404": { "description": "Address not found." }
+        },
+        "security": [{ "Bearer": [] }]
+      }
+    },
+    "/api/v1/home": {
+      "get": {
+        "tags": ["Home"],
+        "summary": "Gets localized home banners, categories, best sellers, and new arrivals.",
+        "parameters": [
+          { "name": "Accept-Language", "in": "header", "schema": { "type": "string", "enum": ["ar", "en"] } },
+          { "name": "X-Currency", "in": "header", "schema": { "type": "string", "example": "EUR" } }
+        ],
+        "responses": {
+          "200": { "description": "Home content returned in the selected language and currency." },
+          "400": { "description": "Unsupported currency." }
+        },
+        "security": []
+      }
+    },
+    "/api/v1/categories": {
+      "get": {
+        "tags": ["Categories"],
+        "summary": "Gets the localized category tree and available-book counts.",
+        "parameters": [
+          { "name": "Accept-Language", "in": "header", "schema": { "type": "string", "enum": ["ar", "en"] } }
+        ],
+        "responses": { "200": { "description": "Category tree returned." } },
+        "security": []
+      }
+    },
+    "/api/v1/categories/{categoryId}": {
+      "get": {
+        "tags": ["Categories"],
+        "summary": "Gets a category and its localized child categories.",
+        "parameters": [
+          { "name": "categoryId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
+          { "name": "Accept-Language", "in": "header", "schema": { "type": "string", "enum": ["ar", "en"] } }
+        ],
+        "responses": {
+          "200": { "description": "Category returned." },
+          "404": { "description": "Category not found." }
+        },
+        "security": []
+      }
+    },
+    "/api/v1/books": {
+      "get": {
+        "tags": ["Books"],
+        "summary": "Searches and filters the book catalog with pagination and currency-aware prices.",
+        "parameters": [
+          { "name": "search", "in": "query", "schema": { "type": "string" } },
+          { "name": "categoryId", "in": "query", "schema": { "type": "string", "format": "uuid" } },
+          { "name": "authorId", "in": "query", "schema": { "type": "string", "format": "uuid" } },
+          { "name": "publisherId", "in": "query", "schema": { "type": "string", "format": "uuid" } },
+          { "name": "format", "in": "query", "schema": { "type": "string", "enum": ["Paperback", "Hardcover", "Ebook", "Pdf", "Epub", "AudioBook"] } },
+          { "name": "minPrice", "in": "query", "schema": { "type": "number", "format": "decimal", "minimum": 0 } },
+          { "name": "maxPrice", "in": "query", "schema": { "type": "number", "format": "decimal", "minimum": 0 } },
+          { "name": "inStock", "in": "query", "schema": { "type": "boolean" } },
+          { "name": "sort", "in": "query", "schema": { "type": "string", "enum": ["PriceAsc", "PriceDesc", "Newest", "BestSelling", "TopRated"] } },
+          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+          { "name": "pageSize", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 } },
+          { "name": "Accept-Language", "in": "header", "schema": { "type": "string", "enum": ["ar", "en"] } },
+          { "name": "X-Currency", "in": "header", "schema": { "type": "string", "example": "USD" } }
+        ],
+        "responses": {
+          "200": { "description": "Paginated books returned." },
+          "400": { "description": "Invalid filter, pagination, or currency." }
+        },
+        "security": []
+      }
+    },
+    "/api/v1/books/{idOrSlug}": {
+      "get": {
+        "tags": ["Books"],
+        "summary": "Gets localized book details, translations, images, variants, prices, and stock status.",
+        "parameters": [
+          { "name": "idOrSlug", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "Accept-Language", "in": "header", "schema": { "type": "string", "enum": ["ar", "en"] } },
+          { "name": "X-Currency", "in": "header", "schema": { "type": "string", "example": "EUR" } }
+        ],
+        "responses": {
+          "200": { "description": "Book details returned." },
+          "400": { "description": "Unsupported currency." },
+          "404": { "description": "Book not found." }
+        },
+        "security": []
+      }
+    },
+    "/api/v1/localization/countries": {
+      "get": {
+        "tags": ["Localization"],
+        "summary": "Lists enabled countries with localized names.",
+        "parameters": [
+          { "name": "Accept-Language", "in": "header", "schema": { "type": "string", "enum": ["ar", "en"] } }
+        ],
+        "responses": { "200": { "description": "Countries returned." } },
+        "security": []
+      }
+    },
+    "/api/v1/localization/currencies": {
+      "get": {
+        "tags": ["Localization"],
+        "summary": "Lists enabled currencies.",
+        "responses": { "200": { "description": "Currencies returned." } },
+        "security": []
+      }
+    },
+    "/api/v1/localization/countries/{countryCode}/regions": {
+      "get": {
+        "tags": ["Localization"],
+        "summary": "Lists enabled regions for an ISO alpha-2 country code.",
+        "parameters": [
+          { "name": "countryCode", "in": "path", "required": true, "schema": { "type": "string", "minLength": 2, "maxLength": 2 } },
+          { "name": "Accept-Language", "in": "header", "schema": { "type": "string", "enum": ["ar", "en"] } }
+        ],
+        "responses": {
+          "200": { "description": "Regions returned." },
+          "404": { "description": "Country not found." }
+        },
+        "security": []
+      }
+    },
     "/api/v1/health": {
       "get": {
         "tags": [
@@ -1123,6 +1401,56 @@
             "type": "string"
           }
         }
+      },
+      "ApiResponseEnvelope": {
+        "type": "object",
+        "required": ["success", "message"],
+        "properties": {
+          "success": { "type": "boolean" },
+          "message": { "type": "string" },
+          "data": { "type": ["object", "array", "null"] },
+          "errors": { "type": ["array", "null"], "items": { "type": "object" } },
+          "traceId": { "type": ["string", "null"] }
+        }
+      },
+      "UpdateProfileRequest": {
+        "type": "object",
+        "required": ["fullName", "preferredCurrencyCode", "preferredLanguage"],
+        "properties": {
+          "fullName": { "type": "string", "maxLength": 200 },
+          "phone": { "type": ["string", "null"], "maxLength": 32 },
+          "countryId": { "type": ["string", "null"], "format": "uuid" },
+          "preferredCurrencyCode": { "type": "string", "minLength": 3, "maxLength": 3 },
+          "preferredLanguage": { "type": "string", "enum": ["ar", "en"] },
+          "city": { "type": ["string", "null"], "maxLength": 120 },
+          "address": { "type": ["string", "null"], "maxLength": 300 }
+        }
+      },
+      "ChangePasswordRequest": {
+        "type": "object",
+        "required": ["currentPassword", "newPassword", "confirmNewPassword", "currentRefreshToken"],
+        "properties": {
+          "currentPassword": { "type": "string", "format": "password" },
+          "newPassword": { "type": "string", "format": "password", "minLength": 8 },
+          "confirmNewPassword": { "type": "string", "format": "password" },
+          "currentRefreshToken": { "type": "string" }
+        }
+      },
+      "UserAddressRequest": {
+        "type": "object",
+        "required": ["recipientName", "phone", "countryId", "city", "addressLine1", "isDefault"],
+        "properties": {
+          "recipientName": { "type": "string", "maxLength": 200 },
+          "phone": { "type": "string", "maxLength": 32 },
+          "countryId": { "type": "string", "format": "uuid" },
+          "regionId": { "type": ["string", "null"], "format": "uuid" },
+          "city": { "type": "string", "maxLength": 120 },
+          "postalCode": { "type": ["string", "null"], "maxLength": 32 },
+          "addressLine1": { "type": "string", "maxLength": 300 },
+          "addressLine2": { "type": ["string", "null"], "maxLength": 300 },
+          "deliveryInstructions": { "type": ["string", "null"], "maxLength": 1000 },
+          "isDefault": { "type": "boolean" }
+        }
       }
     },
     "securitySchemes": {
@@ -1143,6 +1471,12 @@
     {
       "name": "Authentication"
     },
+    { "name": "Profile" },
+    { "name": "Addresses" },
+    { "name": "Home" },
+    { "name": "Categories" },
+    { "name": "Books" },
+    { "name": "Localization" },
     {
       "name": "Health"
     }

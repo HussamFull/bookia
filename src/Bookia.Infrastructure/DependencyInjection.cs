@@ -1,13 +1,19 @@
 using Bookia.Application.Abstractions.Time;
 using Bookia.Application.Abstractions.Email;
 using Bookia.Application.Abstractions.Identity;
+using Bookia.Application.Abstractions.Storage;
 using Bookia.Domain.Entities;
+using Bookia.Application.Features.Catalog;
+using Bookia.Application.Features.Profile;
+using Bookia.Infrastructure.Features.Catalog;
+using Bookia.Infrastructure.Features.Profile;
 using Bookia.Infrastructure.Email;
 using Bookia.Infrastructure.Identity;
 using Bookia.Infrastructure.Persistence;
 using Bookia.Infrastructure.Persistence.Interceptors;
 using Bookia.Infrastructure.Persistence.Seed;
 using Bookia.Infrastructure.Time;
+using Bookia.Infrastructure.Storage;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -56,6 +62,9 @@ public static class DependencyInjection
             .AddEntityFrameworkStores<BookiaDbContext>();
         services.AddScoped<BookiaSeeder>();
         services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IProfileService, ProfileService>();
+        services.AddScoped<ICatalogService, CatalogService>();
+        services.AddSingleton<IAvatarStorage, LocalAvatarStorage>();
         services.AddSingleton<IExternalIdentityTokenValidator, OpenIdExternalIdentityTokenValidator>();
 
         var emailProvider = configuration["Email:Provider"] ?? "Smtp";
