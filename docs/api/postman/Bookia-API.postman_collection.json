@@ -17,6 +17,11 @@
                          "type":  "string"
                      },
                      {
+                         "key":  "adminAccessToken",
+                         "value":  "",
+                         "type":  "string"
+                     },
+                     {
                          "key":  "refreshToken",
                          "value":  "",
                          "type":  "string"
@@ -259,6 +264,14 @@
                                                                                     "    pm.expect(data.accessToken).to.be.a(\u0027string\u0027).and.not.empty;",
                                                                                     "    pm.collectionVariables.set(\u0027accessToken\u0027, data.accessToken);",
                                                                                     "    pm.collectionVariables.set(\u0027refreshToken\u0027, data.refreshToken);",
+                                                                                    "    pm.collectionVariables.set(\u0027userId\u0027, data.user.id);",
+                                                                                    "    pm.environment.set(\u0027accessToken\u0027, data.accessToken);",
+                                                                                    "    pm.environment.set(\u0027refreshToken\u0027, data.refreshToken);",
+                                                                                    "    pm.environment.set(\u0027userId\u0027, data.user.id);",
+                                                                                    "    if (data.user.roles.some(role => role === \u0027Admin\u0027 || role === \u0027SuperAdmin\u0027)) {",
+                                                                                    "        pm.collectionVariables.set(\u0027adminAccessToken\u0027, data.accessToken);",
+                                                                                    "        pm.environment.set(\u0027adminAccessToken\u0027, data.accessToken);",
+                                                                                    "    }",
                                                                                     "});"
                                                                                 ]
                                                                    }
@@ -314,6 +327,14 @@
                                                                                     "    const data = pm.response.json().data;",
                                                                                     "    pm.collectionVariables.set(\u0027accessToken\u0027, data.accessToken);",
                                                                                     "    pm.collectionVariables.set(\u0027refreshToken\u0027, data.refreshToken);",
+                                                                                    "    pm.collectionVariables.set(\u0027userId\u0027, data.user.id);",
+                                                                                    "    pm.environment.set(\u0027accessToken\u0027, data.accessToken);",
+                                                                                    "    pm.environment.set(\u0027refreshToken\u0027, data.refreshToken);",
+                                                                                    "    pm.environment.set(\u0027userId\u0027, data.user.id);",
+                                                                                    "    if (data.user.roles.some(role => role === \u0027Admin\u0027 || role === \u0027SuperAdmin\u0027)) {",
+                                                                                    "        pm.collectionVariables.set(\u0027adminAccessToken\u0027, data.accessToken);",
+                                                                                    "        pm.environment.set(\u0027adminAccessToken\u0027, data.accessToken);",
+                                                                                    "    }",
                                                                                     "});"
                                                                                 ]
                                                                    }
@@ -369,6 +390,8 @@
                                                                                     "    const data = pm.response.json().data;",
                                                                                     "    pm.collectionVariables.set(\u0027accessToken\u0027, data.accessToken);",
                                                                                     "    pm.collectionVariables.set(\u0027refreshToken\u0027, data.refreshToken);",
+                                                                                    "    pm.environment.set(\u0027accessToken\u0027, data.accessToken);",
+                                                                                    "    pm.environment.set(\u0027refreshToken\u0027, data.refreshToken);",
                                                                                     "});"
                                                                                 ]
                                                                    }
@@ -518,6 +541,7 @@
                                                                                     "pm.test(\u0027OTP verification returns a reset session\u0027, function () {",
                                                                                     "    pm.response.to.have.status(200);",
                                                                                     "    pm.collectionVariables.set(\u0027resetSessionToken\u0027, pm.response.json().data.resetSessionToken);",
+                                                                                    "    pm.environment.set(\u0027resetSessionToken\u0027, pm.response.json().data.resetSessionToken);",
                                                                                     "});"
                                                                                 ]
                                                                    }
@@ -1742,6 +1766,7 @@
                                                                                     "pm.test(\u0027Order was created or replayed\u0027, function () {",
                                                                                     "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
                                                                                     "    pm.collectionVariables.set(\u0027orderId\u0027, pm.response.json().data.id);",
+                                                                                    "    pm.environment.set(\u0027orderId\u0027, pm.response.json().data.id);",
                                                                                     "});"
                                                                                 ]
                                                                    }
@@ -2649,7 +2674,7 @@
                                   "bearer":  [
                                                  {
                                                      "key":  "token",
-                                                     "value":  "{{accessToken}}",
+                                                     "value":  "{{adminAccessToken}}",
                                                      "type":  "string"
                                                  }
                                              ]
@@ -5336,6 +5361,75 @@
                                       "description":  "Returns an image only when its book is active and published."
                                   }
                               ]
+                 }
+                 ,
+                 {
+                     "name": "Phase 10 contract completeness",
+                     "description": "Parameterized requests for OpenAPI routes that have concrete examples elsewhere in the collection.",
+                     "item": [
+                         {
+                             "name": "GET localized content by slug",
+                             "request": {
+                                 "method": "GET",
+                                 "header": [
+                                     { "key": "Accept", "value": "application/json" },
+                                     { "key": "Accept-Language", "value": "{{language}}" }
+                                 ],
+                                 "url": "{{baseUrl}}/api/v1/content/{{contentSlug}}"
+                             }
+                         },
+                         {
+                             "name": "POST payment webhook by provider",
+                             "request": {
+                                 "auth": { "type": "noauth" },
+                                 "method": "POST",
+                                 "header": [
+                                     { "key": "Content-Type", "value": "application/json" },
+                                     { "key": "X-Bookia-Signature", "value": "{{paymentWebhookSignature}}" }
+                                 ],
+                                 "body": {
+                                     "mode": "raw",
+                                     "raw": "{\"eventId\":\"{{webhookEventId}}\",\"paymentReferenceId\":\"{{paymentReferenceId}}\",\"status\":\"Succeeded\",\"amount\":{{paymentAmount}},\"currencyCode\":\"{{currencyCode}}\",\"occurredAtUtc\":\"2026-01-01T12:00:00Z\"}",
+                                     "options": { "raw": { "language": "json" } }
+                                 },
+                                 "url": "{{baseUrl}}/api/v1/payments/webhooks/{{provider}}"
+                             }
+                         },
+                         {
+                             "name": "DELETE cart coupon",
+                             "request": {
+                                 "method": "DELETE",
+                                 "header": [
+                                     { "key": "Accept", "value": "application/json" }
+                                 ],
+                                 "url": "{{baseUrl}}/api/v1/cart/coupon"
+                             }
+                         },
+                         {
+                             "name": "GET admin summary without token (expected 401)",
+                             "request": {
+                                 "auth": { "type": "noauth" },
+                                 "method": "GET",
+                                 "header": [
+                                     { "key": "Accept", "value": "application/json" }
+                                 ],
+                                 "url": "{{baseUrl}}/api/v1/admin/dashboard/summary"
+                             },
+                             "event": [
+                                 {
+                                     "listen": "test",
+                                     "script": {
+                                         "type": "text/javascript",
+                                         "exec": [
+                                             "pm.test('Admin endpoint rejects anonymous access', function () {",
+                                             "    pm.response.to.have.status(401);",
+                                             "});"
+                                         ]
+                                     }
+                                 }
+                             ]
+                         }
+                     ]
                  }
              ]
 }

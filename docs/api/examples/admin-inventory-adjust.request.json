@@ -1,0 +1,6 @@
+{
+  "inventoryId": "00000000-0000-0000-0000-000000000001",
+  "quantityDelta": 5,
+  "reason": "Receiving stock against purchase order PO-2026-001",
+  "rowVersion": "<base64-row-version-from-current-inventory>"
+}

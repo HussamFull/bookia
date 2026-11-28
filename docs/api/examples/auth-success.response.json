@@ -1,0 +1,20 @@
+{
+  "success": true,
+  "message": "Signed in successfully.",
+  "data": {
+    "accessToken": "<redacted-access-token>",
+    "refreshToken": "<redacted-refresh-token>",
+    "accessTokenExpiresAtUtc": "2026-11-28T21:00:00+00:00",
+    "refreshTokenExpiresAtUtc": "2026-12-28T20:45:00+00:00",
+    "user": {
+      "id": "00000000-0000-0000-0000-000000000001",
+      "email": "reader@example.test",
+      "fullName": "Flutter Example Reader",
+      "roles": [
+        "Customer"
+      ]
+    }
+  },
+  "errors": null,
+  "traceId": "example-correlation-id"
+}

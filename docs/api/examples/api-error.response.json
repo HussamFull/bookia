@@ -1,0 +1,13 @@
+{
+  "success": false,
+  "message": "Validation failed.",
+  "data": null,
+  "errors": [
+    {
+      "code": "Validation.Failed",
+      "property": "email",
+      "message": "A valid email address is required."
+    }
+  ],
+  "traceId": "example-correlation-id"
+}

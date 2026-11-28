@@ -1,0 +1,14 @@
+{
+  "addressId": "00000000-0000-0000-0000-000000000001",
+  "countryId": null,
+  "regionId": null,
+  "recipientName": null,
+  "phone": null,
+  "city": null,
+  "postalCode": null,
+  "addressLine1": null,
+  "addressLine2": null,
+  "deliveryInstructions": null,
+  "shippingMethodId": null,
+  "customerNote": "Please handle with care."
+}
