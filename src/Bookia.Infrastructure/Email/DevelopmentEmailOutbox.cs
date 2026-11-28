@@ -3,7 +3,7 @@ using Bookia.Application.Abstractions.Email;
 
 namespace Bookia.Infrastructure.Email;
 
-public sealed class DevelopmentEmailOutbox : IEmailSender, IDevelopmentEmailOutbox
+public sealed class DevelopmentEmailOutbox : IEmailSender, IEmailTransport, IDevelopmentEmailOutbox
 {
     private readonly ConcurrentQueue<EmailMessage> _messages = new();
 

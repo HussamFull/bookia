@@ -3,7 +3,9 @@ using Bookia.Api.Logging;
 using Bookia.Api.Middleware;
 using Bookia.Application;
 using Bookia.Infrastructure;
+using Bookia.Infrastructure.BackgroundJobs;
 using Bookia.Infrastructure.Persistence.Seed;
+using Hangfire;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -34,6 +36,27 @@ builder.Services.AddProblemDetails();
 builder.Services.AddControllers();
 
 var app = builder.Build();
+using (var scope = app.Services.CreateScope())
+{
+    var recurringJobs = scope.ServiceProvider.GetRequiredService<IRecurringJobManager>();
+    recurringJobs.AddOrUpdate<ExpiredInventoryReservationsCleanupJob>(
+        "expired-inventory-reservations-cleanup",
+        job => job.ExecuteAsync(CancellationToken.None),
+        Cron.MinuteInterval(5),
+        new RecurringJobOptions());
+
+    if (string.Equals(
+            app.Configuration["Email:Provider"],
+            "DatabaseOutbox",
+            StringComparison.OrdinalIgnoreCase))
+    {
+        recurringJobs.AddOrUpdate<OutboxEmailDispatcherJob>(
+            "outbox-email-dispatcher",
+            job => job.ExecuteAsync(CancellationToken.None),
+            Cron.MinuteInterval(1),
+            new RecurringJobOptions());
+    }
+}
 
 if (app.Environment.IsDevelopment())
 {

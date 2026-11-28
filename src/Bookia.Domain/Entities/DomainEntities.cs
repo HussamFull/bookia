@@ -549,6 +549,19 @@ public sealed class ContentPage : AuditableEntity
     public bool IsActive { get; set; } = true;
 }
 
+public sealed class EmailOutboxMessage : AuditableEntity
+{
+    public string Recipient { get; set; } = string.Empty;
+    public string Subject { get; set; } = string.Empty;
+    public string TextBody { get; set; } = string.Empty;
+    public DateTimeOffset NextAttemptAtUtc { get; set; }
+    public DateTimeOffset? LeaseExpiresAtUtc { get; set; }
+    public Guid? LeaseId { get; set; }
+    public DateTimeOffset? SentAtUtc { get; set; }
+    public int AttemptCount { get; set; }
+    public string? LastError { get; set; }
+}
+
 public sealed class AuditLog : AuditableEntity
 {
     public string? ActorId { get; set; }

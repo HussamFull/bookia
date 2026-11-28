@@ -45,6 +45,7 @@ public sealed class BookiaSeeder(
             await SeedCatalogAsync(cancellationToken);
             await SeedCouponsAsync(cancellationToken);
             await SeedSettingsAsync(cancellationToken);
+            await SeedSupportContentAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         });
     }
@@ -721,6 +722,102 @@ public sealed class BookiaSeeder(
             if (!await dbContext.AppSettings.AnyAsync(item => item.Key == setting.Key, cancellationToken))
             {
                 dbContext.AppSettings.Add(setting);
+            }
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task SeedSupportContentAsync(CancellationToken cancellationToken)
+    {
+        var faqs = new[]
+        {
+            new Faq
+            {
+                LanguageCode = "en",
+                Question = "How can I track my order?",
+                Answer = "Sign in and open your order history to see the latest order and shipment status.",
+                DisplayOrder = 1
+            },
+            new Faq
+            {
+                LanguageCode = "ar",
+                Question = "كيف يمكنني تتبع طلبي؟",
+                Answer = "سجّل الدخول وافتح سجل الطلبات للاطلاع على أحدث حالة للطلب والشحنة.",
+                DisplayOrder = 1
+            },
+            new Faq
+            {
+                LanguageCode = "en",
+                Question = "How do I request a return?",
+                Answer = "Open a delivered order and submit a return request for eligible item quantities within the configured return period.",
+                DisplayOrder = 2
+            },
+            new Faq
+            {
+                LanguageCode = "ar",
+                Question = "كيف أطلب إرجاع منتج؟",
+                Answer = "افتح طلبًا تم تسليمه وأرسل طلب إرجاع للكميات المؤهلة خلال فترة الإرجاع المضبوطة.",
+                DisplayOrder = 2
+            }
+        };
+        foreach (var faq in faqs)
+        {
+            bool exists = await dbContext.Faqs.AnyAsync(
+                item => item.LanguageCode == faq.LanguageCode &&
+                    item.Question == faq.Question,
+                cancellationToken);
+            if (!exists)
+            {
+                dbContext.Faqs.Add(faq);
+            }
+        }
+
+        var pages = new[]
+        {
+            new ContentPage
+            {
+                Slug = "privacy-policy",
+                LanguageCode = "en",
+                Title = "Privacy Policy",
+                Body = "Development draft: describe the personal data Bookia collects, how it is used and protected, retention periods, and customer privacy rights. Replace this draft with counsel-reviewed policy text before production.",
+                PublishedAtUtc = DateTimeOffset.UtcNow
+            },
+            new ContentPage
+            {
+                Slug = "privacy-policy",
+                LanguageCode = "ar",
+                Title = "سياسة الخصوصية",
+                Body = "مسودة تطوير: وضّح البيانات الشخصية التي تجمعها Bookia وكيفية استخدامها وحمايتها وفترات الاحتفاظ بها وحقوق العملاء. استبدل هذه المسودة بنص تراجعه جهة قانونية قبل الإنتاج.",
+                PublishedAtUtc = DateTimeOffset.UtcNow
+            },
+            new ContentPage
+            {
+                Slug = "terms-and-conditions",
+                LanguageCode = "en",
+                Title = "Terms and Conditions",
+                Body = "Development draft: describe account, ordering, payment, delivery, returns, and acceptable-use terms. Replace this draft with jurisdiction-specific, counsel-reviewed terms before production.",
+                PublishedAtUtc = DateTimeOffset.UtcNow
+            },
+            new ContentPage
+            {
+                Slug = "terms-and-conditions",
+                LanguageCode = "ar",
+                Title = "الشروط والأحكام",
+                Body = "مسودة تطوير: وضّح شروط الحساب والطلبات والدفع والتوصيل والإرجاع والاستخدام المقبول. استبدل هذه المسودة بشروط خاصة بالاختصاص القضائي تراجعها جهة قانونية قبل الإنتاج.",
+                PublishedAtUtc = DateTimeOffset.UtcNow
+            }
+        };
+        foreach (var page in pages)
+        {
+            bool exists = await dbContext.ContentPages.AnyAsync(
+                item => item.Slug == page.Slug &&
+                    item.LanguageCode == page.LanguageCode &&
+                    item.Version == page.Version,
+                cancellationToken);
+            if (!exists)
+            {
+                dbContext.ContentPages.Add(page);
             }
         }
 

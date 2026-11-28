@@ -747,6 +747,19 @@ public sealed class ContentPageConfiguration : AuditableEntityConfiguration<Cont
     }
 }
 
+public sealed class EmailOutboxMessageConfiguration : AuditableEntityConfiguration<EmailOutboxMessage>
+{
+    public override void Configure(EntityTypeBuilder<EmailOutboxMessage> builder)
+    {
+        base.Configure(builder);
+        builder.Property(message => message.Recipient).HasMaxLength(256).IsRequired();
+        builder.Property(message => message.Subject).HasMaxLength(300).IsRequired();
+        builder.Property(message => message.TextBody).HasColumnType("nvarchar(max)").IsRequired();
+        builder.Property(message => message.LastError).HasMaxLength(1000);
+        builder.HasIndex(message => new { message.SentAtUtc, message.NextAttemptAtUtc, message.LeaseExpiresAtUtc });
+    }
+}
+
 public sealed class AuditLogConfiguration : AuditableEntityConfiguration<AuditLog>
 {
     public override void Configure(EntityTypeBuilder<AuditLog> builder)

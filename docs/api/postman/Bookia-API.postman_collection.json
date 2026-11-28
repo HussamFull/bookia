@@ -72,6 +72,11 @@
       "value": "quiet-page"
     },
     {
+      "key": "bookId",
+      "type": "string",
+      "value": ""
+    },
+    {
       "key": "bookVariantId",
       "type": "string",
       "value": ""
@@ -93,6 +98,21 @@
     },
     {
       "key": "orderId",
+      "type": "string",
+      "value": ""
+    },
+    {
+      "key": "notificationId",
+      "type": "string",
+      "value": ""
+    },
+    {
+      "key": "reviewId",
+      "type": "string",
+      "value": ""
+    },
+    {
+      "key": "orderItemId",
       "type": "string",
       "value": ""
     },
@@ -1506,6 +1526,226 @@
               "raw": "{{baseUrl}}/api/v1/library/{{entitlementId}}/download",
               "host": ["{{baseUrl}}"],
               "path": ["api", "v1", "library", "{{entitlementId}}", "download"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Phase 8 - Notifications, Reviews, Support & Returns",
+      "description": "Authenticated notification preferences and ownership, approved book reviews, localized public support content, and customer return requests. New customer reviews are immediately approved; return requests are accepted for 14 days after delivery by default.",
+      "item": [
+        {
+          "name": "GET Notifications",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response includes items and unread count', function () {",
+                  "    const data = pm.response.json().data;",
+                  "    pm.expect(data).to.have.property('items');",
+                  "    pm.expect(data).to.have.property('unreadCount');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notifications?page=1&pageSize=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "notifications"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "pageSize", "value": "20" }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PUT Mark Notification Read",
+          "request": {
+            "method": "PUT",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notifications/{{notificationId}}/read",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "notifications", "{{notificationId}}", "read"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PUT Mark All Notifications Read",
+          "request": {
+            "method": "PUT",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notifications/read-all",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "notifications", "read-all"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Notification Preferences",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notifications/preferences",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "notifications", "preferences"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PUT Notification Preferences",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"preferences\": [\r\n    { \"channel\": 1, \"type\": 3, \"isEnabled\": false },\r\n    { \"channel\": 0, \"type\": 0, \"isEnabled\": true }\r\n  ]\r\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notifications/preferences",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "notifications", "preferences"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Approved Book Reviews",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept-Language", "value": "en" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/books/{{bookId}}/reviews?page=1&pageSize=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "books", "{{bookId}}", "reviews"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "pageSize", "value": "20" }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST Book Review",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"rating\": 5,\r\n  \"title\": \"A great read\",\r\n  \"body\": \"The book was well written and arrived in good condition.\"\r\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/books/{{bookId}}/reviews",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "books", "{{bookId}}", "reviews"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE My Book Review",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/reviews/{{reviewId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "reviews", "{{reviewId}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Localized FAQs",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [{ "key": "Accept-Language", "value": "ar" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/support/faqs",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "support", "faqs"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST Contact Support",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"name\": \"Bookia Customer\",\r\n  \"email\": \"customer@example.test\",\r\n  \"subject\": \"Order question\",\r\n  \"message\": \"I would like help with an order.\"\r\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/support/contact",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "support", "contact"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Localized Content Page",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [{ "key": "Accept-Language", "value": "en" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/content/privacy-policy",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "content", "privacy-policy"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST Return Request",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"reason\": \"Item arrived damaged\",\r\n  \"items\": [\r\n    { \"orderItemId\": \"{{orderItemId}}\", \"quantity\": 1 }\r\n  ]\r\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders/{{orderId}}/returns",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "orders", "{{orderId}}", "returns"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET My Returns",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/returns?page=1&pageSize=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "returns"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "pageSize", "value": "20" }
+              ]
             }
           },
           "response": []

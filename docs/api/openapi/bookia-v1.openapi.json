@@ -1,4 +1,4 @@
-﻿{
+{
   "openapi": "3.1.1",
   "info": {
     "title": "Bookia International Bookstore API",
@@ -1215,6 +1215,562 @@
         },
         "security": [ ]
       }
+    },
+    "/api/v1/content/{slug}": {
+        "get":  {
+                    "tags":  [
+                                 "Content"
+                             ],
+                    "parameters":  [
+                                       {
+                                           "name":  "slug",
+                                           "in":  "path",
+                                           "required":  true,
+                                           "schema":  {
+                                                          "type":  "string"
+                                                      }
+                                       }
+                                   ],
+                    "responses":  {
+                                      "200":  {
+                                                  "description":  "OK",
+                                                  "content":  {
+                                                                  "application/json":  {
+                                                                                           "schema":  {
+                                                                                                          "$ref":  "#/components/schemas/ApiResponseOfContentPageResponse"
+                                                                                                      }
+                                                                                       }
+                                                              }
+                                              },
+                                      "404":  {
+                                                  "description":  "Not Found",
+                                                  "content":  {
+                                                                  "application/json":  {
+                                                                                           "schema":  {
+                                                                                                          "$ref":  "#/components/schemas/ApiResponseOfObject"
+                                                                                                      }
+                                                                                       }
+                                                              }
+                                              }
+                                  },
+                    "security":  [
+
+                                 ]
+                }
+    },
+    "/api/v1/notifications": {
+        "get":  {
+                    "tags":  [
+                                 "Notifications"
+                             ],
+                    "parameters":  [
+                                       {
+                                           "name":  "Page",
+                                           "in":  "query",
+                                           "schema":  {
+                                                          "maximum":  2147483647,
+                                                          "minimum":  1,
+                                                          "pattern":  "^-?(?:0|[1-9]\\d*)$",
+                                                          "type":  [
+                                                                       "integer",
+                                                                       "string"
+                                                                   ],
+                                                          "format":  "int32"
+                                                      }
+                                       },
+                                       {
+                                           "name":  "PageSize",
+                                           "in":  "query",
+                                           "schema":  {
+                                                          "maximum":  100,
+                                                          "minimum":  1,
+                                                          "pattern":  "^-?(?:0|[1-9]\\d*)$",
+                                                          "type":  [
+                                                                       "integer",
+                                                                       "string"
+                                                                   ],
+                                                          "format":  "int32"
+                                                      }
+                                       }
+                                   ],
+                    "responses":  {
+                                      "200":  {
+                                                  "description":  "OK",
+                                                  "content":  {
+                                                                  "application/json":  {
+                                                                                           "schema":  {
+                                                                                                          "$ref":  "#/components/schemas/ApiResponseOfNotificationListResponse"
+                                                                                                      }
+                                                                                       }
+                                                              }
+                                              }
+                                  }
+                }
+    },
+    "/api/v1/notifications/{id}/read": {
+        "put":  {
+                    "tags":  [
+                                 "Notifications"
+                             ],
+                    "parameters":  [
+                                       {
+                                           "name":  "id",
+                                           "in":  "path",
+                                           "required":  true,
+                                           "schema":  {
+                                                          "type":  "string",
+                                                          "format":  "uuid"
+                                                      }
+                                       }
+                                   ],
+                    "responses":  {
+                                      "200":  {
+                                                  "description":  "OK",
+                                                  "content":  {
+                                                                  "application/json":  {
+                                                                                           "schema":  {
+                                                                                                          "$ref":  "#/components/schemas/ApiResponseOfObject"
+                                                                                                      }
+                                                                                       }
+                                                              }
+                                              },
+                                      "404":  {
+                                                  "description":  "Not Found",
+                                                  "content":  {
+                                                                  "application/json":  {
+                                                                                           "schema":  {
+                                                                                                          "$ref":  "#/components/schemas/ApiResponseOfObject"
+                                                                                                      }
+                                                                                       }
+                                                              }
+                                              }
+                                  }
+                }
+    },
+    "/api/v1/notifications/read-all": {
+        "put":  {
+                    "tags":  [
+                                 "Notifications"
+                             ],
+                    "responses":  {
+                                      "200":  {
+                                                  "description":  "OK",
+                                                  "content":  {
+                                                                  "application/json":  {
+                                                                                           "schema":  {
+                                                                                                          "$ref":  "#/components/schemas/ApiResponseOfMarkNotificationsReadResponse"
+                                                                                                      }
+                                                                                       }
+                                                              }
+                                              }
+                                  }
+                }
+    },
+    "/api/v1/notifications/preferences": {
+        "get":  {
+                    "tags":  [
+                                 "Notifications"
+                             ],
+                    "responses":  {
+                                      "200":  {
+                                                  "description":  "OK",
+                                                  "content":  {
+                                                                  "application/json":  {
+                                                                                           "schema":  {
+                                                                                                          "$ref":  "#/components/schemas/ApiResponseOfIReadOnlyListOfNotificationPreferenceResponse"
+                                                                                                      }
+                                                                                       }
+                                                              }
+                                              }
+                                  }
+                },
+        "put":  {
+                    "tags":  [
+                                 "Notifications"
+                             ],
+                    "requestBody":  {
+                                        "content":  {
+                                                        "application/json":  {
+                                                                                 "schema":  {
+                                                                                                "$ref":  "#/components/schemas/UpdateNotificationPreferencesRequest"
+                                                                                            }
+                                                                             },
+                                                        "text/json":  {
+                                                                          "schema":  {
+                                                                                         "$ref":  "#/components/schemas/UpdateNotificationPreferencesRequest"
+                                                                                     }
+                                                                      },
+                                                        "application/*+json":  {
+                                                                                   "schema":  {
+                                                                                                  "$ref":  "#/components/schemas/UpdateNotificationPreferencesRequest"
+                                                                                              }
+                                                                               }
+                                                    },
+                                        "required":  true
+                                    },
+                    "responses":  {
+                                      "200":  {
+                                                  "description":  "OK",
+                                                  "content":  {
+                                                                  "application/json":  {
+                                                                                           "schema":  {
+                                                                                                          "$ref":  "#/components/schemas/ApiResponseOfIReadOnlyListOfNotificationPreferenceResponse"
+                                                                                                      }
+                                                                                       }
+                                                              }
+                                              }
+                                  }
+                }
+    },
+    "/api/v1/orders/{orderId}/returns": {
+        "post":  {
+                     "tags":  [
+                                  "Returns"
+                              ],
+                     "parameters":  [
+                                        {
+                                            "name":  "orderId",
+                                            "in":  "path",
+                                            "required":  true,
+                                            "schema":  {
+                                                           "type":  "string",
+                                                           "format":  "uuid"
+                                                       }
+                                        }
+                                    ],
+                     "requestBody":  {
+                                         "content":  {
+                                                         "application/json":  {
+                                                                                  "schema":  {
+                                                                                                 "$ref":  "#/components/schemas/CreateReturnRequest"
+                                                                                             }
+                                                                              },
+                                                         "text/json":  {
+                                                                           "schema":  {
+                                                                                          "$ref":  "#/components/schemas/CreateReturnRequest"
+                                                                                      }
+                                                                       },
+                                                         "application/*+json":  {
+                                                                                    "schema":  {
+                                                                                                   "$ref":  "#/components/schemas/CreateReturnRequest"
+                                                                                               }
+                                                                                }
+                                                     },
+                                         "required":  true
+                                     },
+                     "responses":  {
+                                       "201":  {
+                                                   "description":  "Created",
+                                                   "content":  {
+                                                                   "application/json":  {
+                                                                                            "schema":  {
+                                                                                                           "$ref":  "#/components/schemas/ApiResponseOfReturnResponse"
+                                                                                                       }
+                                                                                        }
+                                                               }
+                                               },
+                                       "404":  {
+                                                   "description":  "Not Found",
+                                                   "content":  {
+                                                                   "application/json":  {
+                                                                                            "schema":  {
+                                                                                                           "$ref":  "#/components/schemas/ApiResponseOfObject"
+                                                                                                       }
+                                                                                        }
+                                                               }
+                                               },
+                                       "409":  {
+                                                   "description":  "Conflict",
+                                                   "content":  {
+                                                                   "application/json":  {
+                                                                                            "schema":  {
+                                                                                                           "$ref":  "#/components/schemas/ApiResponseOfObject"
+                                                                                                       }
+                                                                                        }
+                                                               }
+                                               }
+                                   }
+                 }
+    },
+    "/api/v1/returns": {
+        "get":  {
+                    "tags":  [
+                                 "Returns"
+                             ],
+                    "parameters":  [
+                                       {
+                                           "name":  "Page",
+                                           "in":  "query",
+                                           "schema":  {
+                                                          "maximum":  2147483647,
+                                                          "minimum":  1,
+                                                          "pattern":  "^-?(?:0|[1-9]\\d*)$",
+                                                          "type":  [
+                                                                       "integer",
+                                                                       "string"
+                                                                   ],
+                                                          "format":  "int32"
+                                                      }
+                                       },
+                                       {
+                                           "name":  "PageSize",
+                                           "in":  "query",
+                                           "schema":  {
+                                                          "maximum":  100,
+                                                          "minimum":  1,
+                                                          "pattern":  "^-?(?:0|[1-9]\\d*)$",
+                                                          "type":  [
+                                                                       "integer",
+                                                                       "string"
+                                                                   ],
+                                                          "format":  "int32"
+                                                      }
+                                       }
+                                   ],
+                    "responses":  {
+                                      "200":  {
+                                                  "description":  "OK",
+                                                  "content":  {
+                                                                  "application/json":  {
+                                                                                           "schema":  {
+                                                                                                          "$ref":  "#/components/schemas/ApiResponseOfPagedResultOfReturnResponse"
+                                                                                                      }
+                                                                                       }
+                                                              }
+                                              }
+                                  }
+                }
+    },
+    "/api/v1/books/{bookId}/reviews": {
+        "get":  {
+                    "tags":  [
+                                 "Reviews"
+                             ],
+                    "parameters":  [
+                                       {
+                                           "name":  "bookId",
+                                           "in":  "path",
+                                           "required":  true,
+                                           "schema":  {
+                                                          "type":  "string",
+                                                          "format":  "uuid"
+                                                      }
+                                       },
+                                       {
+                                           "name":  "Page",
+                                           "in":  "query",
+                                           "schema":  {
+                                                          "maximum":  2147483647,
+                                                          "minimum":  1,
+                                                          "pattern":  "^-?(?:0|[1-9]\\d*)$",
+                                                          "type":  [
+                                                                       "integer",
+                                                                       "string"
+                                                                   ],
+                                                          "format":  "int32"
+                                                      }
+                                       },
+                                       {
+                                           "name":  "PageSize",
+                                           "in":  "query",
+                                           "schema":  {
+                                                          "maximum":  100,
+                                                          "minimum":  1,
+                                                          "pattern":  "^-?(?:0|[1-9]\\d*)$",
+                                                          "type":  [
+                                                                       "integer",
+                                                                       "string"
+                                                                   ],
+                                                          "format":  "int32"
+                                                      }
+                                       }
+                                   ],
+                    "responses":  {
+                                      "200":  {
+                                                  "description":  "OK",
+                                                  "content":  {
+                                                                  "application/json":  {
+                                                                                           "schema":  {
+                                                                                                          "$ref":  "#/components/schemas/ApiResponseOfBookReviewsResponse"
+                                                                                                      }
+                                                                                       }
+                                                              }
+                                              },
+                                      "404":  {
+                                                  "description":  "Not Found",
+                                                  "content":  {
+                                                                  "application/json":  {
+                                                                                           "schema":  {
+                                                                                                          "$ref":  "#/components/schemas/ApiResponseOfObject"
+                                                                                                      }
+                                                                                       }
+                                                              }
+                                              }
+                                  },
+                    "security":  [
+
+                                 ]
+                },
+        "post":  {
+                     "tags":  [
+                                  "Reviews"
+                              ],
+                     "parameters":  [
+                                        {
+                                            "name":  "bookId",
+                                            "in":  "path",
+                                            "required":  true,
+                                            "schema":  {
+                                                           "type":  "string",
+                                                           "format":  "uuid"
+                                                       }
+                                        }
+                                    ],
+                     "requestBody":  {
+                                         "content":  {
+                                                         "application/json":  {
+                                                                                  "schema":  {
+                                                                                                 "$ref":  "#/components/schemas/CreateReviewRequest"
+                                                                                             }
+                                                                              },
+                                                         "text/json":  {
+                                                                           "schema":  {
+                                                                                          "$ref":  "#/components/schemas/CreateReviewRequest"
+                                                                                      }
+                                                                       },
+                                                         "application/*+json":  {
+                                                                                    "schema":  {
+                                                                                                   "$ref":  "#/components/schemas/CreateReviewRequest"
+                                                                                               }
+                                                                                }
+                                                     },
+                                         "required":  true
+                                     },
+                     "responses":  {
+                                       "201":  {
+                                                   "description":  "Created",
+                                                   "content":  {
+                                                                   "application/json":  {
+                                                                                            "schema":  {
+                                                                                                           "$ref":  "#/components/schemas/ApiResponseOfReviewResponse"
+                                                                                                       }
+                                                                                        }
+                                                               }
+                                               },
+                                       "409":  {
+                                                   "description":  "Conflict",
+                                                   "content":  {
+                                                                   "application/json":  {
+                                                                                            "schema":  {
+                                                                                                           "$ref":  "#/components/schemas/ApiResponseOfObject"
+                                                                                                       }
+                                                                                        }
+                                                               }
+                                               }
+                                   }
+                 }
+    },
+    "/api/v1/reviews/{reviewId}": {
+        "delete":  {
+                       "tags":  [
+                                    "Reviews"
+                                ],
+                       "parameters":  [
+                                          {
+                                              "name":  "reviewId",
+                                              "in":  "path",
+                                              "required":  true,
+                                              "schema":  {
+                                                             "type":  "string",
+                                                             "format":  "uuid"
+                                                         }
+                                          }
+                                      ],
+                       "responses":  {
+                                         "204":  {
+                                                     "description":  "No Content",
+                                                     "content":  {
+                                                                     "application/json":  {
+
+                                                                                          }
+                                                                 }
+                                                 },
+                                         "404":  {
+                                                     "description":  "Not Found",
+                                                     "content":  {
+                                                                     "application/json":  {
+                                                                                              "schema":  {
+                                                                                                             "$ref":  "#/components/schemas/ApiResponseOfObject"
+                                                                                                         }
+                                                                                          }
+                                                                 }
+                                                 }
+                                     }
+                   }
+    },
+    "/api/v1/support/faqs": {
+        "get":  {
+                    "tags":  [
+                                 "Support"
+                             ],
+                    "responses":  {
+                                      "200":  {
+                                                  "description":  "OK",
+                                                  "content":  {
+                                                                  "application/json":  {
+                                                                                           "schema":  {
+                                                                                                          "$ref":  "#/components/schemas/ApiResponseOfIReadOnlyListOfFaqResponse"
+                                                                                                      }
+                                                                                       }
+                                                              }
+                                              }
+                                  },
+                    "security":  [
+
+                                 ]
+                }
+    },
+    "/api/v1/support/contact": {
+        "post":  {
+                     "tags":  [
+                                  "Support"
+                              ],
+                     "requestBody":  {
+                                         "content":  {
+                                                         "application/json":  {
+                                                                                  "schema":  {
+                                                                                                 "$ref":  "#/components/schemas/CreateContactMessageRequest"
+                                                                                             }
+                                                                              },
+                                                         "text/json":  {
+                                                                           "schema":  {
+                                                                                          "$ref":  "#/components/schemas/CreateContactMessageRequest"
+                                                                                      }
+                                                                       },
+                                                         "application/*+json":  {
+                                                                                    "schema":  {
+                                                                                                   "$ref":  "#/components/schemas/CreateContactMessageRequest"
+                                                                                               }
+                                                                                }
+                                                     },
+                                         "required":  true
+                                     },
+                     "responses":  {
+                                       "201":  {
+                                                   "description":  "Created",
+                                                   "content":  {
+                                                                   "application/json":  {
+                                                                                            "schema":  {
+                                                                                                           "$ref":  "#/components/schemas/ApiResponseOfContactMessageResponse"
+                                                                                                       }
+                                                                                        }
+                                                               }
+                                               }
+                                   },
+                     "security":  [
+
+                                  ]
+                 }
     }
   },
   "components": {
@@ -2042,6 +2598,1076 @@
           "errors": { "type": ["array", "null"], "items": { "type": "object" } },
           "traceId": { "type": ["string", "null"] }
         }
+      },
+      "ApiResponseOfContentPageResponse": {
+          "required":  [
+                           "success",
+                           "message",
+                           "data",
+                           "errors",
+                           "traceId"
+                       ],
+          "type":  "object",
+          "properties":  {
+                             "success":  {
+                                             "type":  "boolean"
+                                         },
+                             "message":  {
+                                             "type":  "string"
+                                         },
+                             "data":  {
+                                          "oneOf":  [
+                                                        {
+                                                            "type":  "null"
+                                                        },
+                                                        {
+                                                            "$ref":  "#/components/schemas/ContentPageResponse"
+                                                        }
+                                                    ]
+                                      },
+                             "errors":  {
+                                            "type":  [
+                                                         "null",
+                                                         "array"
+                                                     ],
+                                            "items":  {
+                                                          "$ref":  "#/components/schemas/ErrorDetail"
+                                                      }
+                                        },
+                             "traceId":  {
+                                             "type":  [
+                                                          "null",
+                                                          "string"
+                                                      ]
+                                         }
+                         },
+          "description":  "Standard response envelope returned across all Bookia API endpoints."
+      },
+      "ApiResponseOfNotificationListResponse": {
+          "required":  [
+                           "success",
+                           "message",
+                           "data",
+                           "errors",
+                           "traceId"
+                       ],
+          "type":  "object",
+          "properties":  {
+                             "success":  {
+                                             "type":  "boolean"
+                                         },
+                             "message":  {
+                                             "type":  "string"
+                                         },
+                             "data":  {
+                                          "oneOf":  [
+                                                        {
+                                                            "type":  "null"
+                                                        },
+                                                        {
+                                                            "$ref":  "#/components/schemas/NotificationListResponse"
+                                                        }
+                                                    ]
+                                      },
+                             "errors":  {
+                                            "type":  [
+                                                         "null",
+                                                         "array"
+                                                     ],
+                                            "items":  {
+                                                          "$ref":  "#/components/schemas/ErrorDetail"
+                                                      }
+                                        },
+                             "traceId":  {
+                                             "type":  [
+                                                          "null",
+                                                          "string"
+                                                      ]
+                                         }
+                         },
+          "description":  "Standard response envelope returned across all Bookia API endpoints."
+      },
+      "ApiResponseOfMarkNotificationsReadResponse": {
+          "required":  [
+                           "success",
+                           "message",
+                           "data",
+                           "errors",
+                           "traceId"
+                       ],
+          "type":  "object",
+          "properties":  {
+                             "success":  {
+                                             "type":  "boolean"
+                                         },
+                             "message":  {
+                                             "type":  "string"
+                                         },
+                             "data":  {
+                                          "oneOf":  [
+                                                        {
+                                                            "type":  "null"
+                                                        },
+                                                        {
+                                                            "$ref":  "#/components/schemas/MarkNotificationsReadResponse"
+                                                        }
+                                                    ]
+                                      },
+                             "errors":  {
+                                            "type":  [
+                                                         "null",
+                                                         "array"
+                                                     ],
+                                            "items":  {
+                                                          "$ref":  "#/components/schemas/ErrorDetail"
+                                                      }
+                                        },
+                             "traceId":  {
+                                             "type":  [
+                                                          "null",
+                                                          "string"
+                                                      ]
+                                         }
+                         },
+          "description":  "Standard response envelope returned across all Bookia API endpoints."
+      },
+      "ApiResponseOfIReadOnlyListOfNotificationPreferenceResponse": {
+          "required":  [
+                           "success",
+                           "message",
+                           "data",
+                           "errors",
+                           "traceId"
+                       ],
+          "type":  "object",
+          "properties":  {
+                             "success":  {
+                                             "type":  "boolean"
+                                         },
+                             "message":  {
+                                             "type":  "string"
+                                         },
+                             "data":  {
+                                          "type":  [
+                                                       "null",
+                                                       "array"
+                                                   ],
+                                          "items":  {
+                                                        "$ref":  "#/components/schemas/NotificationPreferenceResponse"
+                                                    }
+                                      },
+                             "errors":  {
+                                            "type":  [
+                                                         "null",
+                                                         "array"
+                                                     ],
+                                            "items":  {
+                                                          "$ref":  "#/components/schemas/ErrorDetail"
+                                                      }
+                                        },
+                             "traceId":  {
+                                             "type":  [
+                                                          "null",
+                                                          "string"
+                                                      ]
+                                         }
+                         },
+          "description":  "Standard response envelope returned across all Bookia API endpoints."
+      },
+      "UpdateNotificationPreferencesRequest": {
+          "required":  [
+                           "preferences"
+                       ],
+          "type":  "object",
+          "properties":  {
+                             "preferences":  {
+                                                 "type":  "array",
+                                                 "items":  {
+                                                               "$ref":  "#/components/schemas/NotificationPreferenceRequest"
+                                                           }
+                                             }
+                         },
+          "description":  "Replaces all notification channel preferences."
+      },
+      "CreateReturnRequest": {
+          "required":  [
+                           "reason",
+                           "items"
+                       ],
+          "type":  "object",
+          "properties":  {
+                             "reason":  {
+                                            "maxLength":  2000,
+                                            "minLength":  5,
+                                            "type":  "string"
+                                        },
+                             "items":  {
+                                           "maxItems":  50,
+                                           "minItems":  1,
+                                           "type":  "array",
+                                           "items":  {
+                                                         "$ref":  "#/components/schemas/CreateReturnItemRequest"
+                                                     }
+                                       }
+                         },
+          "description":  "Payload for requesting a return of delivered order items."
+      },
+      "ApiResponseOfReturnResponse": {
+          "required":  [
+                           "success",
+                           "message",
+                           "data",
+                           "errors",
+                           "traceId"
+                       ],
+          "type":  "object",
+          "properties":  {
+                             "success":  {
+                                             "type":  "boolean"
+                                         },
+                             "message":  {
+                                             "type":  "string"
+                                         },
+                             "data":  {
+                                          "oneOf":  [
+                                                        {
+                                                            "type":  "null"
+                                                        },
+                                                        {
+                                                            "$ref":  "#/components/schemas/ReturnResponse"
+                                                        }
+                                                    ]
+                                      },
+                             "errors":  {
+                                            "type":  [
+                                                         "null",
+                                                         "array"
+                                                     ],
+                                            "items":  {
+                                                          "$ref":  "#/components/schemas/ErrorDetail"
+                                                      }
+                                        },
+                             "traceId":  {
+                                             "type":  [
+                                                          "null",
+                                                          "string"
+                                                      ]
+                                         }
+                         },
+          "description":  "Standard response envelope returned across all Bookia API endpoints."
+      },
+      "ApiResponseOfPagedResultOfReturnResponse": {
+          "required":  [
+                           "success",
+                           "message",
+                           "data",
+                           "errors",
+                           "traceId"
+                       ],
+          "type":  "object",
+          "properties":  {
+                             "success":  {
+                                             "type":  "boolean"
+                                         },
+                             "message":  {
+                                             "type":  "string"
+                                         },
+                             "data":  {
+                                          "oneOf":  [
+                                                        {
+                                                            "type":  "null"
+                                                        },
+                                                        {
+                                                            "$ref":  "#/components/schemas/PagedResultOfReturnResponse"
+                                                        }
+                                                    ]
+                                      },
+                             "errors":  {
+                                            "type":  [
+                                                         "null",
+                                                         "array"
+                                                     ],
+                                            "items":  {
+                                                          "$ref":  "#/components/schemas/ErrorDetail"
+                                                      }
+                                        },
+                             "traceId":  {
+                                             "type":  [
+                                                          "null",
+                                                          "string"
+                                                      ]
+                                         }
+                         },
+          "description":  "Standard response envelope returned across all Bookia API endpoints."
+      },
+      "ApiResponseOfBookReviewsResponse": {
+          "required":  [
+                           "success",
+                           "message",
+                           "data",
+                           "errors",
+                           "traceId"
+                       ],
+          "type":  "object",
+          "properties":  {
+                             "success":  {
+                                             "type":  "boolean"
+                                         },
+                             "message":  {
+                                             "type":  "string"
+                                         },
+                             "data":  {
+                                          "oneOf":  [
+                                                        {
+                                                            "type":  "null"
+                                                        },
+                                                        {
+                                                            "$ref":  "#/components/schemas/BookReviewsResponse"
+                                                        }
+                                                    ]
+                                      },
+                             "errors":  {
+                                            "type":  [
+                                                         "null",
+                                                         "array"
+                                                     ],
+                                            "items":  {
+                                                          "$ref":  "#/components/schemas/ErrorDetail"
+                                                      }
+                                        },
+                             "traceId":  {
+                                             "type":  [
+                                                          "null",
+                                                          "string"
+                                                      ]
+                                         }
+                         },
+          "description":  "Standard response envelope returned across all Bookia API endpoints."
+      },
+      "CreateReviewRequest": {
+          "type":  "object",
+          "properties":  {
+                             "rating":  {
+                                            "maximum":  5,
+                                            "minimum":  1,
+                                            "pattern":  "^-?(?:0|[1-9]\\d*)$",
+                                            "type":  [
+                                                         "integer",
+                                                         "string"
+                                                     ],
+                                            "format":  "int32"
+                                        },
+                             "title":  {
+                                           "maxLength":  200,
+                                           "minLength":  0,
+                                           "type":  [
+                                                        "null",
+                                                        "string"
+                                                    ]
+                                       },
+                             "body":  {
+                                          "maxLength":  4000,
+                                          "minLength":  0,
+                                          "type":  [
+                                                       "null",
+                                                       "string"
+                                                   ]
+                                      }
+                         },
+          "description":  "Payload for submitting a book review."
+      },
+      "ApiResponseOfReviewResponse": {
+          "required":  [
+                           "success",
+                           "message",
+                           "data",
+                           "errors",
+                           "traceId"
+                       ],
+          "type":  "object",
+          "properties":  {
+                             "success":  {
+                                             "type":  "boolean"
+                                         },
+                             "message":  {
+                                             "type":  "string"
+                                         },
+                             "data":  {
+                                          "oneOf":  [
+                                                        {
+                                                            "type":  "null"
+                                                        },
+                                                        {
+                                                            "$ref":  "#/components/schemas/ReviewResponse"
+                                                        }
+                                                    ]
+                                      },
+                             "errors":  {
+                                            "type":  [
+                                                         "null",
+                                                         "array"
+                                                     ],
+                                            "items":  {
+                                                          "$ref":  "#/components/schemas/ErrorDetail"
+                                                      }
+                                        },
+                             "traceId":  {
+                                             "type":  [
+                                                          "null",
+                                                          "string"
+                                                      ]
+                                         }
+                         },
+          "description":  "Standard response envelope returned across all Bookia API endpoints."
+      },
+      "ApiResponseOfIReadOnlyListOfFaqResponse": {
+          "required":  [
+                           "success",
+                           "message",
+                           "data",
+                           "errors",
+                           "traceId"
+                       ],
+          "type":  "object",
+          "properties":  {
+                             "success":  {
+                                             "type":  "boolean"
+                                         },
+                             "message":  {
+                                             "type":  "string"
+                                         },
+                             "data":  {
+                                          "type":  [
+                                                       "null",
+                                                       "array"
+                                                   ],
+                                          "items":  {
+                                                        "$ref":  "#/components/schemas/FaqResponse"
+                                                    }
+                                      },
+                             "errors":  {
+                                            "type":  [
+                                                         "null",
+                                                         "array"
+                                                     ],
+                                            "items":  {
+                                                          "$ref":  "#/components/schemas/ErrorDetail"
+                                                      }
+                                        },
+                             "traceId":  {
+                                             "type":  [
+                                                          "null",
+                                                          "string"
+                                                      ]
+                                         }
+                         },
+          "description":  "Standard response envelope returned across all Bookia API endpoints."
+      },
+      "CreateContactMessageRequest": {
+          "required":  [
+                           "name",
+                           "email",
+                           "subject",
+                           "message"
+                       ],
+          "type":  "object",
+          "properties":  {
+                             "name":  {
+                                          "maxLength":  200,
+                                          "minLength":  0,
+                                          "type":  "string"
+                                      },
+                             "email":  {
+                                           "maxLength":  256,
+                                           "minLength":  0,
+                                           "type":  "string"
+                                       },
+                             "subject":  {
+                                             "maxLength":  300,
+                                             "minLength":  0,
+                                             "type":  "string"
+                                         },
+                             "message":  {
+                                             "maxLength":  6000,
+                                             "minLength":  10,
+                                             "type":  "string"
+                                         }
+                         },
+          "description":  "Contact message submitted to Bookia support."
+      },
+      "ApiResponseOfContactMessageResponse": {
+          "required":  [
+                           "success",
+                           "message",
+                           "data",
+                           "errors",
+                           "traceId"
+                       ],
+          "type":  "object",
+          "properties":  {
+                             "success":  {
+                                             "type":  "boolean"
+                                         },
+                             "message":  {
+                                             "type":  "string"
+                                         },
+                             "data":  {
+                                          "oneOf":  [
+                                                        {
+                                                            "type":  "null"
+                                                        },
+                                                        {
+                                                            "$ref":  "#/components/schemas/ContactMessageResponse"
+                                                        }
+                                                    ]
+                                      },
+                             "errors":  {
+                                            "type":  [
+                                                         "null",
+                                                         "array"
+                                                     ],
+                                            "items":  {
+                                                          "$ref":  "#/components/schemas/ErrorDetail"
+                                                      }
+                                        },
+                             "traceId":  {
+                                             "type":  [
+                                                          "null",
+                                                          "string"
+                                                      ]
+                                         }
+                         },
+          "description":  "Standard response envelope returned across all Bookia API endpoints."
+      },
+      "ContentPageResponse": {
+          "required":  [
+                           "slug",
+                           "languageCode",
+                           "title",
+                           "body",
+                           "version",
+                           "publishedAtUtc"
+                       ],
+          "type":  "object",
+          "properties":  {
+                             "slug":  {
+                                          "type":  "string"
+                                      },
+                             "languageCode":  {
+                                                  "type":  "string"
+                                              },
+                             "title":  {
+                                           "type":  "string"
+                                       },
+                             "body":  {
+                                          "type":  "string"
+                                      },
+                             "version":  {
+                                             "pattern":  "^-?(?:0|[1-9]\\d*)$",
+                                             "type":  [
+                                                          "integer",
+                                                          "string"
+                                                      ],
+                                             "format":  "int32"
+                                         },
+                             "publishedAtUtc":  {
+                                                    "type":  [
+                                                                 "null",
+                                                                 "string"
+                                                             ],
+                                                    "format":  "date-time"
+                                                }
+                         },
+          "description":  "Published localized content page."
+      },
+      "NotificationListResponse": {
+          "required":  [
+                           "items",
+                           "page",
+                           "pageSize",
+                           "totalCount",
+                           "totalPages",
+                           "unreadCount"
+                       ],
+          "type":  "object",
+          "properties":  {
+                             "items":  {
+                                           "type":  "array",
+                                           "items":  {
+                                                         "$ref":  "#/components/schemas/NotificationResponse"
+                                                     }
+                                       },
+                             "page":  {
+                                          "pattern":  "^-?(?:0|[1-9]\\d*)$",
+                                          "type":  [
+                                                       "integer",
+                                                       "string"
+                                                   ],
+                                          "format":  "int32"
+                                      },
+                             "pageSize":  {
+                                              "pattern":  "^-?(?:0|[1-9]\\d*)$",
+                                              "type":  [
+                                                           "integer",
+                                                           "string"
+                                                       ],
+                                              "format":  "int32"
+                                          },
+                             "totalCount":  {
+                                                "pattern":  "^-?(?:0|[1-9]\\d*)$",
+                                                "type":  [
+                                                             "integer",
+                                                             "string"
+                                                         ],
+                                                "format":  "int32"
+                                            },
+                             "totalPages":  {
+                                                "pattern":  "^-?(?:0|[1-9]\\d*)$",
+                                                "type":  [
+                                                             "integer",
+                                                             "string"
+                                                         ],
+                                                "format":  "int32"
+                                            },
+                             "unreadCount":  {
+                                                 "pattern":  "^-?(?:0|[1-9]\\d*)$",
+                                                 "type":  [
+                                                              "integer",
+                                                              "string"
+                                                          ],
+                                                 "format":  "int32"
+                                             }
+                         },
+          "description":  "Paginated notifications and their unread count."
+      },
+      "MarkNotificationsReadResponse": {
+          "required":  [
+                           "updatedCount"
+                       ],
+          "type":  "object",
+          "properties":  {
+                             "updatedCount":  {
+                                                  "pattern":  "^-?(?:0|[1-9]\\d*)$",
+                                                  "type":  [
+                                                               "integer",
+                                                               "string"
+                                                           ],
+                                                  "format":  "int32"
+                                              }
+                         },
+          "description":  "Result of marking notifications read."
+      },
+      "NotificationPreferenceResponse": {
+          "required":  [
+                           "channel",
+                           "type",
+                           "isEnabled"
+                       ],
+          "type":  "object",
+          "properties":  {
+                             "channel":  {
+                                             "$ref":  "#/components/schemas/NotificationChannel"
+                                         },
+                             "type":  {
+                                          "$ref":  "#/components/schemas/NotificationType"
+                                      },
+                             "isEnabled":  {
+                                               "type":  "boolean"
+                                           }
+                         },
+          "description":  "One notification channel preference."
+      },
+      "NotificationPreferenceRequest": {
+          "required":  [
+                           "channel",
+                           "type",
+                           "isEnabled"
+                       ],
+          "type":  "object",
+          "properties":  {
+                             "channel":  {
+                                             "$ref":  "#/components/schemas/NotificationChannel"
+                                         },
+                             "type":  {
+                                          "$ref":  "#/components/schemas/NotificationType"
+                                      },
+                             "isEnabled":  {
+                                               "type":  "boolean"
+                                           }
+                         },
+          "description":  "One preference supplied when replacing notification settings."
+      },
+      "CreateReturnItemRequest": {
+          "required":  [
+                           "orderItemId"
+                       ],
+          "type":  "object",
+          "properties":  {
+                             "orderItemId":  {
+                                                 "type":  "string",
+                                                 "format":  "uuid"
+                                             },
+                             "quantity":  {
+                                              "maximum":  2147483647,
+                                              "minimum":  1,
+                                              "pattern":  "^-?(?:0|[1-9]\\d*)$",
+                                              "type":  [
+                                                           "integer",
+                                                           "string"
+                                                       ],
+                                              "format":  "int32"
+                                          }
+                         },
+          "description":  "Order line and quantity requested for return."
+      },
+      "ReturnResponse": {
+          "required":  [
+                           "id",
+                           "orderId",
+                           "status",
+                           "reason",
+                           "items",
+                           "createdAtUtc"
+                       ],
+          "type":  "object",
+          "properties":  {
+                             "id":  {
+                                        "type":  "string",
+                                        "format":  "uuid"
+                                    },
+                             "orderId":  {
+                                             "type":  "string",
+                                             "format":  "uuid"
+                                         },
+                             "status":  {
+                                            "type":  "string"
+                                        },
+                             "reason":  {
+                                            "type":  "string"
+                                        },
+                             "items":  {
+                                           "type":  "array",
+                                           "items":  {
+                                                         "$ref":  "#/components/schemas/ReturnItemResponse"
+                                                     }
+                                       },
+                             "createdAtUtc":  {
+                                                  "type":  "string",
+                                                  "format":  "date-time"
+                                              }
+                         },
+          "description":  "Customer return request."
+      },
+      "PagedResultOfReturnResponse": {
+          "required":  [
+                           "items",
+                           "page",
+                           "pageSize",
+                           "totalCount",
+                           "totalPages"
+                       ],
+          "type":  "object",
+          "properties":  {
+                             "items":  {
+                                           "type":  "array",
+                                           "items":  {
+                                                         "$ref":  "#/components/schemas/ReturnResponse"
+                                                     }
+                                       },
+                             "page":  {
+                                          "pattern":  "^-?(?:0|[1-9]\\d*)$",
+                                          "type":  [
+                                                       "integer",
+                                                       "string"
+                                                   ],
+                                          "format":  "int32"
+                                      },
+                             "pageSize":  {
+                                              "pattern":  "^-?(?:0|[1-9]\\d*)$",
+                                              "type":  [
+                                                           "integer",
+                                                           "string"
+                                                       ],
+                                              "format":  "int32"
+                                          },
+                             "totalCount":  {
+                                                "pattern":  "^-?(?:0|[1-9]\\d*)$",
+                                                "type":  [
+                                                             "integer",
+                                                             "string"
+                                                         ],
+                                                "format":  "int32"
+                                            },
+                             "totalPages":  {
+                                                "pattern":  "^-?(?:0|[1-9]\\d*)$",
+                                                "type":  [
+                                                             "integer",
+                                                             "string"
+                                                         ],
+                                                "format":  "int32"
+                                            },
+                             "hasPreviousPage":  {
+                                                     "type":  "boolean",
+                                                     "description":  "Indicates whether a previous page exists."
+                                                 },
+                             "hasNextPage":  {
+                                                 "type":  "boolean",
+                                                 "description":  "Indicates whether a next page exists."
+                                             }
+                         },
+          "description":  "Standard paginated collection envelope."
+      },
+      "BookReviewsResponse": {
+          "required":  [
+                           "items",
+                           "averageRating",
+                           "reviewsCount",
+                           "page",
+                           "pageSize",
+                           "totalPages"
+                       ],
+          "type":  "object",
+          "properties":  {
+                             "items":  {
+                                           "type":  "array",
+                                           "items":  {
+                                                         "$ref":  "#/components/schemas/ReviewResponse"
+                                                     }
+                                       },
+                             "averageRating":  {
+                                                   "pattern":  "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+                                                   "type":  [
+                                                                "number",
+                                                                "string"
+                                                            ],
+                                                   "format":  "double"
+                                               },
+                             "reviewsCount":  {
+                                                  "pattern":  "^-?(?:0|[1-9]\\d*)$",
+                                                  "type":  [
+                                                               "integer",
+                                                               "string"
+                                                           ],
+                                                  "format":  "int32"
+                                              },
+                             "page":  {
+                                          "pattern":  "^-?(?:0|[1-9]\\d*)$",
+                                          "type":  [
+                                                       "integer",
+                                                       "string"
+                                                   ],
+                                          "format":  "int32"
+                                      },
+                             "pageSize":  {
+                                              "pattern":  "^-?(?:0|[1-9]\\d*)$",
+                                              "type":  [
+                                                           "integer",
+                                                           "string"
+                                                       ],
+                                              "format":  "int32"
+                                          },
+                             "totalPages":  {
+                                                "pattern":  "^-?(?:0|[1-9]\\d*)$",
+                                                "type":  [
+                                                             "integer",
+                                                             "string"
+                                                         ],
+                                                "format":  "int32"
+                                            }
+                         },
+          "description":  "Approved reviews and rating summary for a book."
+      },
+      "ReviewResponse": {
+          "required":  [
+                           "id",
+                           "userId",
+                           "rating",
+                           "title",
+                           "body",
+                           "isVerifiedPurchase",
+                           "createdAtUtc"
+                       ],
+          "type":  "object",
+          "properties":  {
+                             "id":  {
+                                        "type":  "string",
+                                        "format":  "uuid"
+                                    },
+                             "userId":  {
+                                            "type":  "string",
+                                            "format":  "uuid"
+                                        },
+                             "rating":  {
+                                            "pattern":  "^-?(?:0|[1-9]\\d*)$",
+                                            "type":  [
+                                                         "integer",
+                                                         "string"
+                                                     ],
+                                            "format":  "int32"
+                                        },
+                             "title":  {
+                                           "type":  [
+                                                        "null",
+                                                        "string"
+                                                    ]
+                                       },
+                             "body":  {
+                                          "type":  [
+                                                       "null",
+                                                       "string"
+                                                   ]
+                                      },
+                             "isVerifiedPurchase":  {
+                                                        "type":  "boolean"
+                                                    },
+                             "createdAtUtc":  {
+                                                  "type":  "string",
+                                                  "format":  "date-time"
+                                              }
+                         },
+          "description":  "Approved book review returned to catalog consumers."
+      },
+      "FaqResponse": {
+          "required":  [
+                           "id",
+                           "question",
+                           "answer",
+                           "displayOrder"
+                       ],
+          "type":  "object",
+          "properties":  {
+                             "id":  {
+                                        "type":  "string",
+                                        "format":  "uuid"
+                                    },
+                             "question":  {
+                                              "type":  "string"
+                                          },
+                             "answer":  {
+                                            "type":  "string"
+                                        },
+                             "displayOrder":  {
+                                                  "pattern":  "^-?(?:0|[1-9]\\d*)$",
+                                                  "type":  [
+                                                               "integer",
+                                                               "string"
+                                                           ],
+                                                  "format":  "int32"
+                                              }
+                         },
+          "description":  "Localized frequently asked question."
+      },
+      "ContactMessageResponse": {
+          "required":  [
+                           "id",
+                           "status",
+                           "createdAtUtc"
+                       ],
+          "type":  "object",
+          "properties":  {
+                             "id":  {
+                                        "type":  "string",
+                                        "format":  "uuid"
+                                    },
+                             "status":  {
+                                            "type":  "string"
+                                        },
+                             "createdAtUtc":  {
+                                                  "type":  "string",
+                                                  "format":  "date-time"
+                                              }
+                         },
+          "description":  "Confirmation returned after saving a support message."
+      },
+      "NotificationResponse": {
+          "required":  [
+                           "id",
+                           "type",
+                           "title",
+                           "message",
+                           "imageKey",
+                           "referenceType",
+                           "referenceId",
+                           "createdAtUtc",
+                           "readAtUtc"
+                       ],
+          "type":  "object",
+          "properties":  {
+                             "id":  {
+                                        "type":  "string",
+                                        "format":  "uuid"
+                                    },
+                             "type":  {
+                                          "type":  "string"
+                                      },
+                             "title":  {
+                                           "type":  "string"
+                                       },
+                             "message":  {
+                                             "type":  "string"
+                                         },
+                             "imageKey":  {
+                                              "type":  [
+                                                           "null",
+                                                           "string"
+                                                       ]
+                                          },
+                             "referenceType":  {
+                                                   "type":  [
+                                                                "null",
+                                                                "string"
+                                                            ]
+                                               },
+                             "referenceId":  {
+                                                 "type":  [
+                                                              "null",
+                                                              "string"
+                                                          ],
+                                                 "format":  "uuid"
+                                             },
+                             "createdAtUtc":  {
+                                                  "type":  "string",
+                                                  "format":  "date-time"
+                                              },
+                             "readAtUtc":  {
+                                               "type":  [
+                                                            "null",
+                                                            "string"
+                                                        ],
+                                               "format":  "date-time"
+                                           }
+                         },
+          "description":  "Notification displayed to its recipient."
+      },
+      "NotificationChannel": {
+          "type":  "integer",
+          "description":  "Defines notification delivery channels."
+      },
+      "NotificationType": {
+          "type":  "integer",
+          "description":  "Defines notification categories."
+      },
+      "ReturnItemResponse": {
+          "required":  [
+                           "orderItemId",
+                           "quantity"
+                       ],
+          "type":  "object",
+          "properties":  {
+                             "orderItemId":  {
+                                                 "type":  "string",
+                                                 "format":  "uuid"
+                                             },
+                             "quantity":  {
+                                              "pattern":  "^-?(?:0|[1-9]\\d*)$",
+                                              "type":  [
+                                                           "integer",
+                                                           "string"
+                                                       ],
+                                              "format":  "int32"
+                                          }
+                         },
+          "description":  "One item in a return request."
       }
     },
     "securitySchemes": {

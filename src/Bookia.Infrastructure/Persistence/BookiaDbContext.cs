@@ -58,6 +58,7 @@ public sealed class BookiaDbContext(
     public DbSet<Faq> Faqs => Set<Faq>();
     public DbSet<ContactMessage> ContactMessages => Set<ContactMessage>();
     public DbSet<ContentPage> ContentPages => Set<ContentPage>();
+    public DbSet<EmailOutboxMessage> EmailOutboxMessages => Set<EmailOutboxMessage>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<AppSetting> AppSettings => Set<AppSetting>();
 
