@@ -26,6 +26,7 @@ public sealed class PriceConversionService(
             .SingleOrDefaultAsync(cancellationToken) ?? 2;
         var priceRows = await dbContext.BookVariantPrices.AsNoTracking()
             .Where(price => variantIds.Contains(price.BookVariantId))
+            .OrderBy(price => price.CurrencyCode)
             .ToListAsync(cancellationToken);
         var rates = await dbContext.ExchangeRates.AsNoTracking()
             .Where(rate => rate.QuoteCurrencyCode == targetCode &&

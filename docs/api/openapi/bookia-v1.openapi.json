@@ -1018,6 +1018,84 @@
         "responses": { "200": { "description": "Coupon removed.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponseEnvelope" } } } }, "401": { "description": "Authentication required." } }
       }
     },
+    "/api/v1/checkout/preview": {
+      "post": {
+        "tags": ["Checkout"],
+        "summary": "Calculates checkout totals using the current cart, destination, shipping method, active taxes, and coupon.",
+        "parameters": [
+          { "name": "X-Currency", "in": "header", "schema": { "type": "string", "enum": ["EUR", "USD", "SYP"] } },
+          { "name": "Accept-Language", "in": "header", "schema": { "type": "string", "enum": ["ar", "en"] } }
+        ],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CheckoutRequest" } } } },
+        "responses": {
+          "200": { "description": "Checkout totals calculated.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponseOfCheckoutPreview" } } } },
+          "400": { "description": "Invalid address, currency, shipping method, or cart state." },
+          "401": { "description": "Authentication required." },
+          "422": { "description": "Cart contains unavailable inventory or checkout configuration." }
+        }
+      }
+    },
+    "/api/v1/checkout/place-order": {
+      "post": {
+        "tags": ["Checkout"],
+        "summary": "Places an order, reserves physical inventory, and returns the existing order when an idempotency key is replayed.",
+        "parameters": [
+          { "name": "Idempotency-Key", "in": "header", "required": true, "description": "Unique key (8-128 printable characters) for this intended order.", "schema": { "type": "string", "minLength": 8, "maxLength": 128 } },
+          { "name": "X-Currency", "in": "header", "schema": { "type": "string", "enum": ["EUR", "USD", "SYP"] } },
+          { "name": "Accept-Language", "in": "header", "schema": { "type": "string", "enum": ["ar", "en"] } }
+        ],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CheckoutRequest" } } } },
+        "responses": {
+          "201": { "description": "Order placed.", "headers": { "Location": { "schema": { "type": "string" } } }, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponseOfOrderDetails" } } } },
+          "200": { "description": "The idempotency key already created this order.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponseOfOrderDetails" } } } },
+          "400": { "description": "Invalid idempotency key or checkout request." },
+          "401": { "description": "Authentication required." },
+          "409": { "description": "Inventory concurrency conflict." },
+          "422": { "description": "Cart, coupon, stock, price, or checkout configuration is invalid." }
+        }
+      }
+    },
+    "/api/v1/orders": {
+      "get": {
+        "tags": ["Orders"],
+        "summary": "Returns the authenticated customer's paginated order history.",
+        "parameters": [
+          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+          { "name": "pageSize", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 } },
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["Pending", "Confirmed", "Processing", "Shipped", "Delivered", "Cancelled", "ReturnRequested", "Returned", "Refunded", "PartiallyRefunded", "Failed"] } }
+        ],
+        "responses": {
+          "200": { "description": "Order history returned.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponseOfOrderList" } } } },
+          "400": { "description": "Invalid pagination or order status." },
+          "401": { "description": "Authentication required." }
+        }
+      }
+    },
+    "/api/v1/orders/{id}": {
+      "get": {
+        "tags": ["Orders"],
+        "summary": "Returns full order snapshots, payment details, status history, and shipment tracking.",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": {
+          "200": { "description": "Order details returned.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponseOfOrderDetails" } } } },
+          "401": { "description": "Authentication required." },
+          "404": { "description": "Order not found." }
+        }
+      }
+    },
+    "/api/v1/orders/{id}/cancel": {
+      "post": {
+        "tags": ["Orders"],
+        "summary": "Cancels a pending or confirmed order and releases its inventory reservations.",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": {
+          "200": { "description": "Order cancelled.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponseOfOrderDetails" } } } },
+          "401": { "description": "Authentication required." },
+          "404": { "description": "Order not found." },
+          "409": { "description": "Order is not cancellable or inventory reservation could not be released." }
+        }
+      }
+    },
     "/api/v1/health": {
       "get": {
         "tags": [
@@ -1575,6 +1653,195 @@
           "deliveryInstructions": { "type": ["string", "null"], "maxLength": 1000 },
           "isDefault": { "type": "boolean" }
         }
+      },
+      "CheckoutRequest": {
+        "type": "object",
+        "properties": {
+          "addressId": { "type": ["string", "null"], "format": "uuid" },
+          "countryId": { "type": ["string", "null"], "format": "uuid" },
+          "regionId": { "type": ["string", "null"], "format": "uuid" },
+          "recipientName": { "type": ["string", "null"], "maxLength": 200 },
+          "phone": { "type": ["string", "null"], "maxLength": 32 },
+          "city": { "type": ["string", "null"], "maxLength": 120 },
+          "postalCode": { "type": ["string", "null"], "maxLength": 32 },
+          "addressLine1": { "type": ["string", "null"], "maxLength": 300 },
+          "addressLine2": { "type": ["string", "null"], "maxLength": 300 },
+          "deliveryInstructions": { "type": ["string", "null"], "maxLength": 1000 },
+          "shippingMethodId": { "type": ["string", "null"], "format": "uuid" },
+          "customerNote": { "type": ["string", "null"], "maxLength": 2000 }
+        }
+      },
+      "CheckoutPreviewResponse": {
+        "type": "object",
+        "required": ["cartId", "currencyCode", "subtotal", "discountAmount", "shippingFee", "taxAmount", "grandTotal", "warnings"],
+        "properties": {
+          "cartId": { "type": "string", "format": "uuid" },
+          "currencyCode": { "type": "string" },
+          "subtotal": { "type": "number" },
+          "discountAmount": { "type": "number" },
+          "shippingFee": { "type": "number" },
+          "taxAmount": { "type": "number" },
+          "grandTotal": { "type": "number" },
+          "couponCode": { "type": ["string", "null"] },
+          "shippingMethod": { "type": ["string", "null"] },
+          "warnings": { "type": "array", "items": { "type": "string" } }
+        }
+      },
+      "OrderAddressResponse": {
+        "type": "object",
+        "properties": {
+          "recipientName": { "type": "string" },
+          "phone": { "type": ["string", "null"] },
+          "countryId": { "type": "string", "format": "uuid" },
+          "countryCode": { "type": "string" },
+          "countryName": { "type": "string" },
+          "regionId": { "type": ["string", "null"], "format": "uuid" },
+          "regionName": { "type": ["string", "null"] },
+          "city": { "type": ["string", "null"] },
+          "postalCode": { "type": ["string", "null"] },
+          "addressLine1": { "type": ["string", "null"] },
+          "addressLine2": { "type": ["string", "null"] },
+          "deliveryInstructions": { "type": ["string", "null"] },
+          "email": { "type": ["string", "null"], "format": "email" }
+        }
+      },
+      "OrderItemResponse": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "bookVariantId": { "type": ["string", "null"], "format": "uuid" },
+          "productTitle": { "type": "string" },
+          "sku": { "type": "string" },
+          "format": { "type": "string" },
+          "productType": { "type": "string" },
+          "quantity": { "type": "integer" },
+          "unitPrice": { "type": "number" },
+          "discountAmount": { "type": "number" },
+          "taxAmount": { "type": "number" },
+          "lineTotal": { "type": "number" }
+        }
+      },
+      "OrderPaymentResponse": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "provider": { "type": "string" },
+          "methodType": { "type": "string" },
+          "status": { "type": "string" },
+          "amount": { "type": "number" },
+          "currencyCode": { "type": "string" }
+        }
+      },
+      "OrderStatusHistoryResponse": {
+        "type": "object",
+        "properties": {
+          "oldStatus": { "type": ["string", "null"] },
+          "newStatus": { "type": "string" },
+          "changedBy": { "type": ["string", "null"] },
+          "reason": { "type": ["string", "null"] },
+          "changedAtUtc": { "type": "string", "format": "date-time" }
+        }
+      },
+      "OrderShipmentResponse": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "carrier": { "type": ["string", "null"] },
+          "trackingNumber": { "type": ["string", "null"] },
+          "trackingUrl": { "type": ["string", "null"], "format": "uri" },
+          "status": { "type": "string" },
+          "shippingMethod": { "type": "string" },
+          "shippedAtUtc": { "type": ["string", "null"], "format": "date-time" },
+          "deliveredAtUtc": { "type": ["string", "null"], "format": "date-time" }
+        }
+      },
+      "OrderSummaryResponse": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "orderNumber": { "type": "string" },
+          "status": { "type": "string" },
+          "currencyCode": { "type": "string" },
+          "subtotal": { "type": "number" },
+          "discountAmount": { "type": "number" },
+          "shippingFee": { "type": "number" },
+          "taxAmount": { "type": "number" },
+          "grandTotal": { "type": "number" },
+          "createdAtUtc": { "type": "string", "format": "date-time" }
+        }
+      },
+      "OrderDetailsResponse": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "orderNumber": { "type": "string" },
+          "status": { "type": "string" },
+          "currencyCode": { "type": "string" },
+          "exchangeRateSnapshot": { "type": ["number", "null"] },
+          "exchangeRatesSnapshotJson": { "type": ["string", "null"] },
+          "subtotal": { "type": "number" },
+          "discountAmount": { "type": "number" },
+          "shippingFee": { "type": "number" },
+          "taxAmount": { "type": "number" },
+          "grandTotal": { "type": "number" },
+          "couponCode": { "type": ["string", "null"] },
+          "shippingMethod": { "type": ["string", "null"] },
+          "shippingSnapshotJson": { "type": ["string", "null"] },
+          "taxSnapshotJson": { "type": ["string", "null"] },
+          "billingAddress": { "$ref": "#/components/schemas/OrderAddressResponse" },
+          "shippingAddress": { "$ref": "#/components/schemas/OrderAddressResponse" },
+          "customerNote": { "type": ["string", "null"] },
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/OrderItemResponse" } },
+          "payments": { "type": "array", "items": { "$ref": "#/components/schemas/OrderPaymentResponse" } },
+          "statusHistory": { "type": "array", "items": { "$ref": "#/components/schemas/OrderStatusHistoryResponse" } },
+          "shipments": { "type": "array", "items": { "$ref": "#/components/schemas/OrderShipmentResponse" } },
+          "createdAtUtc": { "type": "string", "format": "date-time" }
+        }
+      },
+      "OrderListResponse": {
+        "type": "object",
+        "properties": {
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/OrderSummaryResponse" } },
+          "page": { "type": "integer" },
+          "pageSize": { "type": "integer" },
+          "totalCount": { "type": "integer" },
+          "totalPages": { "type": "integer" },
+          "hasPreviousPage": { "type": "boolean" },
+          "hasNextPage": { "type": "boolean" }
+        }
+      },
+      "ApiResponseOfCheckoutPreview": {
+        "type": "object",
+        "required": ["success", "message"],
+        "properties": {
+          "success": { "type": "boolean" },
+          "message": { "type": "string" },
+          "data": { "$ref": "#/components/schemas/CheckoutPreviewResponse" },
+          "errors": { "type": ["array", "null"], "items": { "type": "object" } },
+          "traceId": { "type": ["string", "null"] }
+        }
+      },
+      "ApiResponseOfOrderDetails": {
+        "type": "object",
+        "required": ["success", "message"],
+        "properties": {
+          "success": { "type": "boolean" },
+          "message": { "type": "string" },
+          "data": { "$ref": "#/components/schemas/OrderDetailsResponse" },
+          "errors": { "type": ["array", "null"], "items": { "type": "object" } },
+          "traceId": { "type": ["string", "null"] }
+        }
+      },
+      "ApiResponseOfOrderList": {
+        "type": "object",
+        "required": ["success", "message"],
+        "properties": {
+          "success": { "type": "boolean" },
+          "message": { "type": "string" },
+          "data": { "$ref": "#/components/schemas/OrderListResponse" },
+          "errors": { "type": ["array", "null"], "items": { "type": "object" } },
+          "traceId": { "type": ["string", "null"] }
+        }
       }
     },
     "securitySchemes": {
@@ -1603,6 +1870,8 @@
     { "name": "Localization" },
     { "name": "Wishlist" },
     { "name": "Cart" },
+    { "name": "Checkout" },
+    { "name": "Orders" },
     {
       "name": "Health"
     }

@@ -85,6 +85,21 @@
       "key": "countryCode",
       "type": "string",
       "value": "SY"
+    },
+    {
+      "key": "shippingMethodId",
+      "type": "string",
+      "value": ""
+    },
+    {
+      "key": "orderId",
+      "type": "string",
+      "value": ""
+    },
+    {
+      "key": "idempotencyKey",
+      "type": "string",
+      "value": "phase6-order-001"
     }
   ],
   "auth": {
@@ -1243,6 +1258,112 @@
           "request": {
             "method": "DELETE",
             "url": { "raw": "{{baseUrl}}/api/v1/cart/remove-coupon", "host": ["{{baseUrl}}"], "path": ["api", "v1", "cart", "remove-coupon"] }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Phase 6 - Checkout & Orders",
+      "description": "Authenticated checkout preview, idempotent order placement, order history, details, and cancellation.",
+      "item": [
+        {
+          "name": "POST Checkout Preview",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept-Language", "value": "en" },
+              { "key": "X-Currency", "value": "EUR" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"countryId\": \"{{countryId}}\",\r\n  \"regionId\": \"{{regionId}}\",\r\n  \"recipientName\": \"Bookia Customer\",\r\n  \"phone\": \"+49 111 222333\",\r\n  \"city\": \"Berlin\",\r\n  \"postalCode\": \"10115\",\r\n  \"addressLine1\": \"Example Street 1\",\r\n  \"shippingMethodId\": \"{{shippingMethodId}}\"\r\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/checkout/preview",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "checkout", "preview"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST Place Order",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{idempotencyKey}}" },
+              { "key": "Accept-Language", "value": "en" },
+              { "key": "X-Currency", "value": "EUR" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"addressId\": \"{{addressId}}\",\r\n  \"shippingMethodId\": \"{{shippingMethodId}}\",\r\n  \"customerNote\": \"Please leave the parcel at reception.\"\r\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/checkout/place-order",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "checkout", "place-order"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Order was created or replayed', function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "    pm.collectionVariables.set('orderId', pm.response.json().data.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "GET Order History",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders?page=1&pageSize=20&status=Pending",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "orders"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "pageSize", "value": "20" },
+                { "key": "status", "value": "Pending" }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Order Details",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders/{{orderId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "orders", "{{orderId}}"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST Cancel Order",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders/{{orderId}}/cancel",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "orders", "{{orderId}}", "cancel"]
+            }
           },
           "response": []
         }

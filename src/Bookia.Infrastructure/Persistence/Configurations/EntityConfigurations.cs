@@ -496,8 +496,10 @@ public sealed class OrderConfiguration : AuditableEntityConfiguration<Order>
     {
         base.Configure(builder);
         builder.Property(order => order.OrderNumber).HasMaxLength(40).IsRequired();
+        builder.Property(order => order.IdempotencyKey).HasMaxLength(128);
         builder.Property(order => order.CurrencyCode).HasMaxLength(3).IsRequired();
         builder.Property(order => order.ExchangeRateSnapshot).HasPrecision(18, 8);
+        builder.Property(order => order.ExchangeRatesSnapshotJson).HasColumnType("nvarchar(max)");
         Amount(builder.Property(order => order.Subtotal));
         Amount(builder.Property(order => order.DiscountTotal));
         Amount(builder.Property(order => order.ShippingTotal));
@@ -505,8 +507,14 @@ public sealed class OrderConfiguration : AuditableEntityConfiguration<Order>
         Amount(builder.Property(order => order.GrandTotal));
         builder.Property(order => order.BillingAddressSnapshot).HasMaxLength(3000).IsRequired();
         builder.Property(order => order.ShippingAddressSnapshot).HasMaxLength(3000).IsRequired();
+        builder.Property(order => order.TaxSnapshotJson).HasColumnType("nvarchar(max)");
+        builder.Property(order => order.ShippingMethodSnapshot).HasMaxLength(500);
+        builder.Property(order => order.CouponCodeSnapshot).HasMaxLength(80);
         builder.Property(order => order.CustomerNote).HasMaxLength(2000);
         builder.HasIndex(order => order.OrderNumber).IsUnique();
+        builder.HasIndex(order => new { order.UserId, order.IdempotencyKey })
+            .IsUnique()
+            .HasFilter("[IdempotencyKey] IS NOT NULL");
         builder.HasIndex(order => new { order.UserId, order.CreatedAtUtc });
         builder.HasOne<ApplicationUser>().WithMany().HasForeignKey(order => order.UserId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Currency>().WithMany().HasForeignKey(order => order.CurrencyCode).OnDelete(DeleteBehavior.Restrict);
@@ -521,6 +529,7 @@ public sealed class OrderItemConfiguration : AuditableEntityConfiguration<OrderI
         builder.Property(item => item.ProductTitleSnapshot).HasMaxLength(300).IsRequired();
         builder.Property(item => item.SkuSnapshot).HasMaxLength(80).IsRequired();
         builder.Property(item => item.FormatSnapshot).HasMaxLength(50).IsRequired();
+        builder.Property(item => item.ProductTypeSnapshot).HasMaxLength(30).IsRequired();
         Amount(builder.Property(item => item.UnitPrice));
         Amount(builder.Property(item => item.DiscountAmount));
         Amount(builder.Property(item => item.TaxAmount));

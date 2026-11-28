@@ -356,10 +356,12 @@ public sealed class CouponRedemption : AuditableEntity
 public sealed class Order : AuditableEntity
 {
     public string OrderNumber { get; set; } = string.Empty;
+    public string? IdempotencyKey { get; set; }
     public Guid UserId { get; set; }
     public OrderStatus Status { get; set; }
     public string CurrencyCode { get; set; } = string.Empty;
     public decimal? ExchangeRateSnapshot { get; set; }
+    public string? ExchangeRatesSnapshotJson { get; set; }
     public decimal Subtotal { get; set; }
     public decimal DiscountTotal { get; set; }
     public decimal ShippingTotal { get; set; }
@@ -367,6 +369,9 @@ public sealed class Order : AuditableEntity
     public decimal GrandTotal { get; set; }
     public string BillingAddressSnapshot { get; set; } = string.Empty;
     public string ShippingAddressSnapshot { get; set; } = string.Empty;
+    public string? TaxSnapshotJson { get; set; }
+    public string? ShippingMethodSnapshot { get; set; }
+    public string? CouponCodeSnapshot { get; set; }
     public string? CustomerNote { get; set; }
 }
 
@@ -377,6 +382,7 @@ public sealed class OrderItem : AuditableEntity
     public string ProductTitleSnapshot { get; set; } = string.Empty;
     public string SkuSnapshot { get; set; } = string.Empty;
     public string FormatSnapshot { get; set; } = string.Empty;
+    public string ProductTypeSnapshot { get; set; } = string.Empty;
     public int Quantity { get; set; }
     public decimal UnitPrice { get; set; }
     public decimal DiscountAmount { get; set; }

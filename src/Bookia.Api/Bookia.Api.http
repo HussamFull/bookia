@@ -1,6 +1,55 @@
 @Bookia.Api_HostAddress = http://localhost:5156
+@accessToken = replace-with-jwt
+@currency = EUR
+@countryId = replace-with-country-guid
+@regionId = replace-with-region-guid
+@addressId = replace-with-address-guid
+@shippingMethodId = replace-with-shipping-method-guid
+@orderId = replace-with-order-guid
+@idempotencyKey = phase6-checkout-order-001
 
-GET {{Bookia.Api_HostAddress}}/weatherforecast/
+### Preview checkout totals
+POST {{Bookia.Api_HostAddress}}/api/v1/checkout/preview
+Authorization: Bearer {{accessToken}}
+Accept-Language: en
+X-Currency: {{currency}}
+Content-Type: application/json
+
+{
+  "countryId": "{{countryId}}",
+  "regionId": "{{regionId}}",
+  "recipientName": "Bookia Customer",
+  "phone": "+49 111 222333",
+  "city": "Berlin",
+  "postalCode": "10115",
+  "addressLine1": "Example Street 1",
+  "shippingMethodId": "{{shippingMethodId}}"
+}
+
+### Place order (use a new Idempotency-Key for each intended order)
+POST {{Bookia.Api_HostAddress}}/api/v1/checkout/place-order
+Authorization: Bearer {{accessToken}}
+Idempotency-Key: {{idempotencyKey}}
+Accept-Language: en
+X-Currency: {{currency}}
+Content-Type: application/json
+
+{
+  "addressId": "{{addressId}}",
+  "shippingMethodId": "{{shippingMethodId}}"
+}
+
+### List current customer's orders
+GET {{Bookia.Api_HostAddress}}/api/v1/orders?page=1&pageSize=20&status=Pending
+Authorization: Bearer {{accessToken}}
 Accept: application/json
 
-###
+### Get a specific order
+GET {{Bookia.Api_HostAddress}}/api/v1/orders/{{orderId}}
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### Cancel an eligible order
+POST {{Bookia.Api_HostAddress}}/api/v1/orders/{{orderId}}/cancel
+Authorization: Bearer {{accessToken}}
+Accept: application/json

@@ -38,6 +38,7 @@ public sealed class BookiaSeeder(
 
             await SeedCurrenciesAsync(cancellationToken);
             await SeedCountriesAndRegionsAsync(cancellationToken);
+            await SeedShippingAndTaxRulesAsync(cancellationToken);
             await SeedCatalogAsync(cancellationToken);
             await SeedCouponsAsync(cancellationToken);
             await SeedSettingsAsync(cancellationToken);
@@ -162,6 +163,154 @@ public sealed class BookiaSeeder(
             }
         }
 
+        await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task SeedShippingAndTaxRulesAsync(CancellationToken cancellationToken)
+    {
+        var countryIds = await dbContext.Countries.AsNoTracking()
+            .Where(country => country.IsoAlpha2Code == "DE" ||
+                country.IsoAlpha2Code == "US" ||
+                country.IsoAlpha2Code == "SY")
+            .ToDictionaryAsync(country => country.IsoAlpha2Code, country => country.Id, cancellationToken);
+        var zones = new[]
+        {
+            (Code: "DE", Name: "Germany Zone"),
+            (Code: "US", Name: "United States Zone"),
+            (Code: "SY", Name: "Syria Zone")
+        };
+        foreach (var seed in zones)
+        {
+            var zone = await dbContext.ShippingZones
+                .SingleOrDefaultAsync(item => item.Name == seed.Name, cancellationToken);
+            if (zone is null)
+            {
+                zone = new ShippingZone
+                {
+                    Name = seed.Name,
+                    CountryCodesJson = System.Text.Json.JsonSerializer.Serialize(new[] { seed.Code }),
+                    IsActive = true
+                };
+                dbContext.ShippingZones.Add(zone);
+                await dbContext.SaveChangesAsync(cancellationToken);
+            }
+
+            var standard = await GetOrCreateShippingMethodAsync(
+                "STANDARD",
+                "Standard",
+                "Standard delivery service.",
+                5,
+                10,
+                cancellationToken);
+            var express = await GetOrCreateShippingMethodAsync(
+                "EXPRESS",
+                "Express",
+                "Express delivery service.",
+                1,
+                3,
+                cancellationToken);
+
+            var rates = new[]
+            {
+                (MethodId: standard.Id, Currency: "EUR", Base: 4.99m, PerKg: 1.50m, FreeMinimum: 50m),
+                (MethodId: express.Id, Currency: "EUR", Base: 11.99m, PerKg: 2.50m, FreeMinimum: (decimal?)null),
+                (MethodId: standard.Id, Currency: "USD", Base: 5.49m, PerKg: 1.75m, FreeMinimum: 55m),
+                (MethodId: express.Id, Currency: "USD", Base: 13.49m, PerKg: 2.75m, FreeMinimum: (decimal?)null),
+                (MethodId: standard.Id, Currency: "SYP", Base: 65000m, PerKg: 20000m, FreeMinimum: 750000m),
+                (MethodId: express.Id, Currency: "SYP", Base: 150000m, PerKg: 35000m, FreeMinimum: (decimal?)null)
+            };
+            foreach (var rate in rates)
+            {
+                if (!await dbContext.ShippingRates.AnyAsync(
+                        item => item.ShippingZoneId == zone.Id &&
+                            item.ShippingMethodId == rate.MethodId &&
+                            item.CurrencyCode == rate.Currency,
+                        cancellationToken))
+                {
+                    dbContext.ShippingRates.Add(new ShippingRate
+                    {
+                        ShippingZoneId = zone.Id,
+                        ShippingMethodId = rate.MethodId,
+                        CurrencyCode = rate.Currency,
+                        BaseRate = rate.Base,
+                        PerKilogramRate = rate.PerKg,
+                        FreeShippingMinimumOrder = rate.FreeMinimum
+                    });
+                }
+            }
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        foreach (var countryEntry in countryIds)
+        {
+            await AddInactiveTaxPlaceholderAsync(countryEntry.Value, null, cancellationToken);
+            var regions = await dbContext.Regions.AsNoTracking()
+                .Where(region => region.CountryId == countryEntry.Value)
+                .Select(region => region.Id)
+                .ToListAsync(cancellationToken);
+            foreach (var regionId in regions)
+            {
+                await AddInactiveTaxPlaceholderAsync(countryEntry.Value, regionId, cancellationToken);
+            }
+        }
+    }
+
+    private async Task<ShippingMethod> GetOrCreateShippingMethodAsync(
+        string code,
+        string name,
+        string description,
+        int minimumDays,
+        int maximumDays,
+        CancellationToken cancellationToken)
+    {
+        var method = await dbContext.ShippingMethods
+            .SingleOrDefaultAsync(item => item.Code == code, cancellationToken);
+        if (method is not null)
+        {
+            return method;
+        }
+
+        method = new ShippingMethod
+        {
+            Code = code,
+            Name = name,
+            Description = description,
+            EstimatedDeliveryMinDays = minimumDays,
+            EstimatedDeliveryMaxDays = maximumDays,
+            IsActive = true
+        };
+        dbContext.ShippingMethods.Add(method);
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return method;
+    }
+
+    private async Task AddInactiveTaxPlaceholderAsync(
+        Guid countryId,
+        Guid? regionId,
+        CancellationToken cancellationToken)
+    {
+        bool exists = await dbContext.TaxRules.AnyAsync(
+            rule => rule.CountryId == countryId &&
+                rule.RegionId == regionId &&
+                rule.ProductType == null &&
+                rule.CalculationType == TaxCalculationType.Exempt &&
+                !rule.IsActive,
+            cancellationToken);
+        if (exists)
+        {
+            return;
+        }
+
+        dbContext.TaxRules.Add(new TaxRule
+        {
+            CountryId = countryId,
+            RegionId = regionId,
+            CalculationType = TaxCalculationType.Exempt,
+            Value = 0m,
+            IsInclusive = false,
+            IsActive = false
+        });
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 

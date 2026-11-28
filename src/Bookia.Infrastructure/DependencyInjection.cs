@@ -7,10 +7,12 @@ using Bookia.Domain.Entities;
 using Bookia.Application.Features.Catalog;
 using Bookia.Application.Features.Profile;
 using Bookia.Application.Features.Shopping;
+using Bookia.Application.Features.Checkout;
 using Bookia.Infrastructure.Features.Catalog;
 using Bookia.Infrastructure.Features.Profile;
 using Bookia.Infrastructure.Features.Pricing;
 using Bookia.Infrastructure.Features.Shopping;
+using Bookia.Infrastructure.Features.Checkout;
 using Bookia.Infrastructure.Email;
 using Bookia.Infrastructure.Identity;
 using Bookia.Infrastructure.Persistence;
@@ -71,6 +73,9 @@ public static class DependencyInjection
         services.AddScoped<IPriceConversionService, PriceConversionService>();
         services.AddScoped<IWishlistService, WishlistService>();
         services.AddScoped<ICartService, CartService>();
+        services.AddScoped<CheckoutService>();
+        services.AddScoped<ICheckoutService>(provider => provider.GetRequiredService<CheckoutService>());
+        services.AddScoped<IOrderService, OrderService>();
         services.AddSingleton<IAvatarStorage, LocalAvatarStorage>();
         services.AddSingleton<IExternalIdentityTokenValidator, OpenIdExternalIdentityTokenValidator>();
 
