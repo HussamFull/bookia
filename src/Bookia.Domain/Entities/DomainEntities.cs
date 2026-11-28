@@ -313,6 +313,7 @@ public sealed class Cart : AuditableEntity
 {
     public Guid UserId { get; set; }
     public string CurrencyCode { get; set; } = string.Empty;
+    public Guid? CouponId { get; set; }
     public bool IsActive { get; set; } = true;
 }
 
@@ -321,6 +322,8 @@ public sealed class CartItem : AuditableEntity
     public Guid CartId { get; set; }
     public Guid BookVariantId { get; set; }
     public int Quantity { get; set; }
+    public decimal? LastKnownUnitPrice { get; set; }
+    public string? LastKnownCurrencyCode { get; set; }
 }
 
 public sealed class Coupon : AuditableEntity

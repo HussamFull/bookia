@@ -2,11 +2,15 @@ using Bookia.Application.Abstractions.Time;
 using Bookia.Application.Abstractions.Email;
 using Bookia.Application.Abstractions.Identity;
 using Bookia.Application.Abstractions.Storage;
+using Bookia.Application.Abstractions.Pricing;
 using Bookia.Domain.Entities;
 using Bookia.Application.Features.Catalog;
 using Bookia.Application.Features.Profile;
+using Bookia.Application.Features.Shopping;
 using Bookia.Infrastructure.Features.Catalog;
 using Bookia.Infrastructure.Features.Profile;
+using Bookia.Infrastructure.Features.Pricing;
+using Bookia.Infrastructure.Features.Shopping;
 using Bookia.Infrastructure.Email;
 using Bookia.Infrastructure.Identity;
 using Bookia.Infrastructure.Persistence;
@@ -64,6 +68,9 @@ public static class DependencyInjection
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IProfileService, ProfileService>();
         services.AddScoped<ICatalogService, CatalogService>();
+        services.AddScoped<IPriceConversionService, PriceConversionService>();
+        services.AddScoped<IWishlistService, WishlistService>();
+        services.AddScoped<ICartService, CartService>();
         services.AddSingleton<IAvatarStorage, LocalAvatarStorage>();
         services.AddSingleton<IExternalIdentityTokenValidator, OpenIdExternalIdentityTokenValidator>();
 

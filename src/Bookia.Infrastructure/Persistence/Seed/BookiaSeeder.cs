@@ -39,6 +39,7 @@ public sealed class BookiaSeeder(
             await SeedCurrenciesAsync(cancellationToken);
             await SeedCountriesAndRegionsAsync(cancellationToken);
             await SeedCatalogAsync(cancellationToken);
+            await SeedCouponsAsync(cancellationToken);
             await SeedSettingsAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         });
@@ -401,6 +402,51 @@ public sealed class BookiaSeeder(
                     LanguageCode = "ar",
                     Title = "اكتشف كتابك المفضل القادم"
                 });
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task SeedCouponsAsync(CancellationToken cancellationToken)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var coupons = new[]
+        {
+            new Coupon
+            {
+                Code = "WELCOME10",
+                Description = "10% off eligible cart totals.",
+                DiscountType = DiscountType.Percentage,
+                Value = 10m,
+                StartsAtUtc = now.AddDays(-1),
+                EndsAtUtc = now.AddYears(2),
+                MinimumSubtotal = 20m,
+                MaximumDiscount = 15m,
+                TotalUsageLimit = 10000,
+                PerUserUsageLimit = 1,
+                IsActive = true
+            },
+            new Coupon
+            {
+                Code = "SAVE5",
+                Description = "Save EUR 5 on your order.",
+                DiscountType = DiscountType.FixedAmount,
+                Value = 5m,
+                CurrencyCode = "EUR",
+                StartsAtUtc = now.AddDays(-1),
+                EndsAtUtc = now.AddYears(2),
+                TotalUsageLimit = 10000,
+                PerUserUsageLimit = 2,
+                IsActive = true
+            }
+        };
+
+        foreach (var coupon in coupons)
+        {
+            if (!await dbContext.Coupons.AnyAsync(item => item.Code == coupon.Code, cancellationToken))
+            {
+                dbContext.Coupons.Add(coupon);
+            }
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);

@@ -439,6 +439,7 @@ public sealed class CartConfiguration : AuditableEntityConfiguration<Cart>
         builder.HasIndex(cart => cart.UserId).IsUnique().HasFilter("[IsActive] = 1");
         builder.HasOne<ApplicationUser>().WithMany().HasForeignKey(cart => cart.UserId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<Currency>().WithMany().HasForeignKey(cart => cart.CurrencyCode).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Coupon>().WithMany().HasForeignKey(cart => cart.CouponId).OnDelete(DeleteBehavior.SetNull);
     }
 }
 
@@ -447,6 +448,11 @@ public sealed class CartItemConfiguration : AuditableEntityConfiguration<CartIte
     public override void Configure(EntityTypeBuilder<CartItem> builder)
     {
         base.Configure(builder);
+        builder.ToTable("CartItems", table => table.HasCheckConstraint(
+            "CK_CartItems_QuantityPositive",
+            "[Quantity] > 0"));
+        builder.Property(item => item.LastKnownUnitPrice).HasPrecision(18, 2);
+        builder.Property(item => item.LastKnownCurrencyCode).HasMaxLength(3);
         builder.HasIndex(item => new { item.CartId, item.BookVariantId }).IsUnique();
         builder.HasOne<Cart>().WithMany().HasForeignKey(item => item.CartId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<BookVariant>().WithMany().HasForeignKey(item => item.BookVariantId).OnDelete(DeleteBehavior.Restrict);

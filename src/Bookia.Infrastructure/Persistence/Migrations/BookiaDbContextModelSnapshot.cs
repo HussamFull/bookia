@@ -826,6 +826,9 @@ namespace Bookia.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("CouponId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("datetimeoffset");
 
@@ -852,6 +855,8 @@ namespace Bookia.Infrastructure.Persistence.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CouponId");
 
                     b.HasIndex("CurrencyCode");
 
@@ -881,6 +886,14 @@ namespace Bookia.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<string>("LastKnownCurrencyCode")
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<decimal?>("LastKnownUnitPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<int>("Quantity")
                         .HasColumnType("int");
 
@@ -898,7 +911,10 @@ namespace Bookia.Infrastructure.Persistence.Migrations
                     b.HasIndex("CartId", "BookVariantId")
                         .IsUnique();
 
-                    b.ToTable("CartItems");
+                    b.ToTable("CartItems", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_CartItems_QuantityPositive", "[Quantity] > 0");
+                        });
                 });
 
             modelBuilder.Entity("Bookia.Domain.Entities.Category", b =>
@@ -3150,6 +3166,11 @@ namespace Bookia.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Bookia.Domain.Entities.Cart", b =>
                 {
+                    b.HasOne("Bookia.Domain.Entities.Coupon", null)
+                        .WithMany()
+                        .HasForeignKey("CouponId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Bookia.Domain.Entities.Currency", null)
                         .WithMany()
                         .HasForeignKey("CurrencyCode")

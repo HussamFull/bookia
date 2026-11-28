@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Bookia.Application.Abstractions.Pricing;
 using Bookia.Application.Abstractions.Time;
 using Bookia.Application.Common.Models;
 using Bookia.Application.Features.Catalog;
@@ -12,7 +13,8 @@ namespace Bookia.Infrastructure.Features.Catalog;
 
 public sealed class CatalogService(
     BookiaDbContext dbContext,
-    IDateTimeProvider dateTimeProvider) : ICatalogService
+    IDateTimeProvider dateTimeProvider,
+    IPriceConversionService priceConversionService) : ICatalogService
 {
     private static readonly string[] SupportedSorts =
         ["PriceAsc", "PriceDesc", "Newest", "BestSelling", "TopRated"];
@@ -461,41 +463,10 @@ public sealed class CatalogService(
         string currencyCode,
         CancellationToken cancellationToken)
     {
-        if (variantIds.Count == 0)
-        {
-            return [];
-        }
-
-        var priceRows = await dbContext.BookVariantPrices.AsNoTracking()
-            .Where(price => variantIds.Contains(price.BookVariantId))
-            .ToListAsync(cancellationToken);
-        var rates = await dbContext.ExchangeRates.AsNoTracking()
-            .Where(rate => rate.QuoteCurrencyCode == currencyCode &&
-                rate.IsActive &&
-                rate.EffectiveAtUtc <= dateTimeProvider.UtcNow)
-            .OrderByDescending(rate => rate.EffectiveAtUtc)
-            .ToListAsync(cancellationToken);
-        var rateByBaseCurrency = rates.GroupBy(rate => rate.BaseCurrencyCode)
-            .ToDictionary(group => group.Key, group => group.First().Rate);
-
-        return priceRows.GroupBy(price => price.BookVariantId)
-            .ToDictionary(
-                group => group.Key,
-                group =>
-                {
-                    var exact = group.FirstOrDefault(price => price.CurrencyCode == currencyCode);
-                    if (exact is not null)
-                    {
-                        return (decimal?)exact.Amount;
-                    }
-
-                    var convertible = group
-                        .Where(price => rateByBaseCurrency.ContainsKey(price.CurrencyCode))
-                        .Select(price => price.Amount * rateByBaseCurrency[price.CurrencyCode])
-                        .Cast<decimal?>()
-                        .FirstOrDefault();
-                    return convertible.HasValue ? decimal.Round(convertible.Value, 2) : null;
-                });
+        return (await priceConversionService.GetVariantPricesAsync(
+            variantIds,
+            currencyCode,
+            cancellationToken)).ToDictionary(item => item.Key, item => item.Value);
     }
 
     private async Task<Dictionary<Guid, int>> GetStockAsync(

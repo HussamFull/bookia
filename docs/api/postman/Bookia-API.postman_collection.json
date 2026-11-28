@@ -72,6 +72,16 @@
       "value": "quiet-page"
     },
     {
+      "key": "bookVariantId",
+      "type": "string",
+      "value": ""
+    },
+    {
+      "key": "cartItemId",
+      "type": "string",
+      "value": ""
+    },
+    {
       "key": "countryCode",
       "type": "string",
       "value": "SY"
@@ -1124,6 +1134,116 @@
             }
           },
           "name": "GET Country Regions",
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Phase 5 - Wishlist, Cart & Coupons",
+      "description": "Authenticated wishlist and shopping cart operations, with inventory-aware quantity checks and coupon application.",
+      "item": [
+        {
+          "name": "GET Wishlist",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "X-Currency", "value": "EUR" },
+              { "key": "Accept-Language", "value": "en" }
+            ],
+            "url": { "raw": "{{baseUrl}}/api/v1/wishlist", "host": ["{{baseUrl}}"], "path": ["api", "v1", "wishlist"] }
+          },
+          "response": []
+        },
+        {
+          "name": "POST Add Wishlist Item",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\r\n  \"bookVariantId\": \"{{bookVariantId}}\"\r\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/api/v1/wishlist/items", "host": ["{{baseUrl}}"], "path": ["api", "v1", "wishlist", "items"] }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE Wishlist Item",
+          "request": {
+            "method": "DELETE",
+            "url": { "raw": "{{baseUrl}}/api/v1/wishlist/items/{{bookVariantId}}", "host": ["{{baseUrl}}"], "path": ["api", "v1", "wishlist", "items", "{{bookVariantId}}"] }
+          },
+          "response": []
+        },
+        {
+          "name": "POST Move Wishlist Item To Cart",
+          "request": {
+            "method": "POST",
+            "url": { "raw": "{{baseUrl}}/api/v1/wishlist/items/{{bookVariantId}}/move-to-cart", "host": ["{{baseUrl}}"], "path": ["api", "v1", "wishlist", "items", "{{bookVariantId}}", "move-to-cart"] }
+          },
+          "response": []
+        },
+        {
+          "name": "GET Cart",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "X-Currency", "value": "EUR" },
+              { "key": "Accept-Language", "value": "en" }
+            ],
+            "url": { "raw": "{{baseUrl}}/api/v1/cart", "host": ["{{baseUrl}}"], "path": ["api", "v1", "cart"] }
+          },
+          "response": []
+        },
+        {
+          "name": "POST Add Cart Item",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "X-Currency", "value": "EUR" }],
+            "body": { "mode": "raw", "raw": "{\r\n  \"bookVariantId\": \"{{bookVariantId}}\",\r\n  \"quantity\": 1\r\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/api/v1/cart/items", "host": ["{{baseUrl}}"], "path": ["api", "v1", "cart", "items"] }
+          },
+          "response": []
+        },
+        {
+          "name": "PUT Update Cart Item",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\r\n  \"quantity\": 2\r\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/api/v1/cart/items/{{cartItemId}}", "host": ["{{baseUrl}}"], "path": ["api", "v1", "cart", "items", "{{cartItemId}}"] }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE Cart Item",
+          "request": {
+            "method": "DELETE",
+            "url": { "raw": "{{baseUrl}}/api/v1/cart/items/{{cartItemId}}", "host": ["{{baseUrl}}"], "path": ["api", "v1", "cart", "items", "{{cartItemId}}"] }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE Clear Cart",
+          "request": {
+            "method": "DELETE",
+            "url": { "raw": "{{baseUrl}}/api/v1/cart", "host": ["{{baseUrl}}"], "path": ["api", "v1", "cart"] }
+          },
+          "response": []
+        },
+        {
+          "name": "POST Apply Coupon",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\r\n  \"code\": \"WELCOME10\"\r\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/api/v1/cart/apply-coupon", "host": ["{{baseUrl}}"], "path": ["api", "v1", "cart", "apply-coupon"] }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE Remove Coupon",
+          "request": {
+            "method": "DELETE",
+            "url": { "raw": "{{baseUrl}}/api/v1/cart/remove-coupon", "host": ["{{baseUrl}}"], "path": ["api", "v1", "cart", "remove-coupon"] }
+          },
           "response": []
         }
       ]

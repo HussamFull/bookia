@@ -917,6 +917,107 @@
         "security": []
       }
     },
+    "/api/v1/wishlist": {
+      "get": {
+        "tags": ["Wishlist"],
+        "summary": "Returns the authenticated user's saved book variants with localized titles, prices, and stock status.",
+        "parameters": [
+          { "name": "X-Currency", "in": "header", "schema": { "type": "string", "enum": ["EUR", "USD", "SYP"] } },
+          { "name": "Accept-Language", "in": "header", "schema": { "type": "string", "enum": ["ar", "en"] } }
+        ],
+        "responses": { "200": { "description": "Wishlist returned.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponseEnvelope" } } } }, "401": { "description": "Authentication required." } }
+      }
+    },
+    "/api/v1/wishlist/items": {
+      "post": {
+        "tags": ["Wishlist"],
+        "summary": "Adds a book variant to the wishlist. Repeated additions are idempotent.",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AddWishlistItemRequest" } } } },
+        "responses": { "200": { "description": "Variant added.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponseEnvelope" } } } }, "401": { "description": "Authentication required." }, "404": { "description": "Book variant not found or unavailable." } }
+      }
+    },
+    "/api/v1/wishlist/items/{variantId}": {
+      "delete": {
+        "tags": ["Wishlist"],
+        "summary": "Removes the specified book variant from the wishlist.",
+        "parameters": [{ "name": "variantId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": { "204": { "description": "Variant removed." }, "401": { "description": "Authentication required." } }
+      }
+    },
+    "/api/v1/wishlist/items/{variantId}/move-to-cart": {
+      "post": {
+        "tags": ["Wishlist"],
+        "summary": "Moves a wishlist variant into the cart after validating current stock.",
+        "parameters": [
+          { "name": "variantId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
+          { "name": "X-Currency", "in": "header", "schema": { "type": "string", "enum": ["EUR", "USD", "SYP"] } }
+        ],
+        "responses": { "200": { "description": "Variant moved to cart.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponseEnvelope" } } } }, "401": { "description": "Authentication required." }, "404": { "description": "Wishlist item not found." }, "422": { "description": "Insufficient stock." } }
+      }
+    },
+    "/api/v1/cart": {
+      "get": {
+        "tags": ["Cart"],
+        "summary": "Returns the current cart with server-calculated prices, discounts, stock availability, and price-change warnings.",
+        "parameters": [
+          { "name": "X-Currency", "in": "header", "schema": { "type": "string", "enum": ["EUR", "USD", "SYP"] } },
+          { "name": "Accept-Language", "in": "header", "schema": { "type": "string", "enum": ["ar", "en"] } }
+        ],
+        "responses": { "200": { "description": "Cart returned.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponseEnvelope" } } } }, "401": { "description": "Authentication required." } }
+      },
+      "delete": {
+        "tags": ["Cart"],
+        "summary": "Removes all items and the applied coupon from the current cart.",
+        "responses": { "200": { "description": "Cart cleared.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponseEnvelope" } } } }, "401": { "description": "Authentication required." } }
+      }
+    },
+    "/api/v1/cart/items": {
+      "post": {
+        "tags": ["Cart"],
+        "summary": "Adds a book variant to the cart after validating quantity and available inventory.",
+        "parameters": [{ "name": "X-Currency", "in": "header", "schema": { "type": "string", "enum": ["EUR", "USD", "SYP"] } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AddCartItemRequest" } } } },
+        "responses": { "200": { "description": "Cart item added.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponseEnvelope" } } } }, "400": { "description": "Invalid quantity or currency." }, "401": { "description": "Authentication required." }, "422": { "description": "Insufficient stock." } }
+      }
+    },
+    "/api/v1/cart/items/{itemId}": {
+      "put": {
+        "tags": ["Cart"],
+        "summary": "Updates item quantity; quantity zero removes the item.",
+        "parameters": [{ "name": "itemId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UpdateCartItemRequest" } } } },
+        "responses": { "200": { "description": "Cart item updated.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponseEnvelope" } } } }, "400": { "description": "Invalid quantity." }, "401": { "description": "Authentication required." }, "404": { "description": "Cart item not found." }, "422": { "description": "Insufficient stock." } }
+      },
+      "delete": {
+        "tags": ["Cart"],
+        "summary": "Removes an item from the authenticated user's current cart.",
+        "parameters": [{ "name": "itemId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": { "200": { "description": "Cart item removed.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponseEnvelope" } } } }, "401": { "description": "Authentication required." }, "404": { "description": "Cart item not found." } }
+      }
+    },
+    "/api/v1/cart/apply-coupon": {
+      "post": {
+        "tags": ["Cart"],
+        "summary": "Validates and applies a coupon to the current cart.",
+        "parameters": [{ "name": "X-Currency", "in": "header", "schema": { "type": "string", "enum": ["EUR", "USD", "SYP"] } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApplyCouponRequest" } } } },
+        "responses": { "200": { "description": "Coupon applied.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponseEnvelope" } } } }, "400": { "description": "Coupon is invalid, expired, over its usage limit, or the minimum subtotal is not met." }, "401": { "description": "Authentication required." } }
+      }
+    },
+    "/api/v1/cart/remove-coupon": {
+      "delete": {
+        "tags": ["Cart"],
+        "summary": "Removes the applied coupon from the current cart.",
+        "responses": { "200": { "description": "Coupon removed.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponseEnvelope" } } } }, "401": { "description": "Authentication required." } }
+      }
+    },
+    "/api/v1/cart/coupon": {
+      "delete": {
+        "tags": ["Cart"],
+        "summary": "Alias for removing the applied coupon.",
+        "responses": { "200": { "description": "Coupon removed.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ApiResponseEnvelope" } } } }, "401": { "description": "Authentication required." } }
+      }
+    },
     "/api/v1/health": {
       "get": {
         "tags": [
@@ -1436,6 +1537,29 @@
           "currentRefreshToken": { "type": "string" }
         }
       },
+      "AddWishlistItemRequest": {
+        "type": "object",
+        "required": ["bookVariantId"],
+        "properties": { "bookVariantId": { "type": "string", "format": "uuid" } }
+      },
+      "AddCartItemRequest": {
+        "type": "object",
+        "required": ["bookVariantId", "quantity"],
+        "properties": {
+          "bookVariantId": { "type": "string", "format": "uuid" },
+          "quantity": { "type": "integer", "minimum": 1, "maximum": 99 }
+        }
+      },
+      "UpdateCartItemRequest": {
+        "type": "object",
+        "required": ["quantity"],
+        "properties": { "quantity": { "type": "integer", "minimum": 0, "maximum": 99 } }
+      },
+      "ApplyCouponRequest": {
+        "type": "object",
+        "required": ["code"],
+        "properties": { "code": { "type": "string", "minLength": 1, "maxLength": 80 } }
+      },
       "UserAddressRequest": {
         "type": "object",
         "required": ["recipientName", "phone", "countryId", "city", "addressLine1", "isDefault"],
@@ -1477,6 +1601,8 @@
     { "name": "Categories" },
     { "name": "Books" },
     { "name": "Localization" },
+    { "name": "Wishlist" },
+    { "name": "Cart" },
     {
       "name": "Health"
     }
